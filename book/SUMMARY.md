@@ -58,3 +58,4 @@
 - [附录 E 常见问题与踩坑 FAQ](./appendix-e-faq.md)
 - [附录 F 术语表](./appendix-f-glossary.md)
 - [附录 G C++/Go/Java 与 Rust 概念对照速查](./appendix-g-language-comparison.md)
+- [附录 H SQLx 与 ORM 选型对比（SeaORM / Diesel）](./appendix-h-sqlx-vs-orm.md)

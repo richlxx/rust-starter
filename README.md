@@ -26,7 +26,7 @@ rust-starter/
 | 四 | ch18 ~ ch23 | 生产级能力 | ✅ 已完成 |
 | 五 | ch24 ~ ch26 | 质量、性能与安全 | ✅ 已完成 |
 | 六 | ch27 ~ ch29 | 交付、运维与架构演进 | ✅ 已完成 |
-| 附录 | A ~ G | 环境 / 依赖 / 数据库 / API / FAQ / 术语 / 语言对照 | ✅ 已完成 |
+| 附录 | A ~ H | 环境 / 依赖 / 数据库 / API / FAQ / 术语 / 语言对照 / ORM 选型 | ✅ 已完成 |
 
 ## 章节与 Git tag 对照
 
@@ -63,8 +63,9 @@ rust-starter/
 | `ch27` | 第 27 章 容器化与部署 | `code/Dockerfile`、`prod.toml`、完整 Compose、`deploy/k8s/*` |
 | `ch28` | 第 28 章 CI/CD：自动化质量门禁与交付流水线 | `.github/workflows/ci.yml`、Dependabot、`justfile`、全仓 rustfmt |
 | `ch29` | 第 29 章 架构演进与总结 + 附录 A–G | 书稿收尾：模块化单体与演进路线、环境/依赖/数据库/API/FAQ/术语/语言对照 |
+| `docs` | 附录 H SQLx 与 ORM 选型对比 | 对比 SQLx、SeaORM、Diesel，并给出 BookHub 保持 SQLx 的理由与渐进迁移路径 |
 
-全部 29 章与附录 A–G 已完成；`ch29` tag 同时包含第 29 章正文与全部附录。
+全部 29 章与附录 A–H 已完成；`ch29` tag 包含第 29 章正文与附录 A–G，附录 H 在后续提交中补充。
 
 ## 如何运行
 
