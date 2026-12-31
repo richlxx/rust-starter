@@ -14,3 +14,4 @@
 # 第二部分 走进 Axum
 
 - [第 7 章 第一个 Axum 服务](./ch07-first-axum-service.md)
+- [第 8 章 路由、提取器与响应](./ch08-routing-extractors-responses.md)

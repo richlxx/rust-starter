@@ -8,6 +8,8 @@ members = [
     "snippets/ch05-generics",
     "snippets/ch06-concurrency",
     "snippets/ch07-hello",
+    "snippets/ch08-extractors",
+    "bookhub",
 ]
 
 [workspace.package]
