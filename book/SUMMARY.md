@@ -22,3 +22,4 @@
 
 - [第 11 章 配置、日志与项目架构](./ch11-config-logging-architecture.md)
 - [第 12 章 SQLx 与数据库基础](./ch12-sqlx-database.md)
+- [第 13 章 用户模块：注册、登录与密码安全](./ch13-users-module.md)

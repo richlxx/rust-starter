@@ -17,9 +17,12 @@ use crate::db;
 use crate::state::AppState;
 
 pub fn router(state: AppState) -> Router {
+    let api_v1 = Router::new().merge(crate::modules::users::routes::router());
+
     Router::new()
         .route("/health/live", get(live))
         .route("/health/ready", get(ready))
+        .nest("/api/v1", api_v1)
         // Router::layer 后添加的层位于更外层（先接触请求）：
         // 请求顺序：BodyLimit → Timeout → Compression → CORS → SetRequestId → PropagateRequestId → Trace → handler
         .layer(TraceLayer::new_for_http())

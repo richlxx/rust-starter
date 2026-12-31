@@ -46,6 +46,7 @@ rust-starter/
 | `ch10` | 第 10 章 Tower 与中间件 | `code/snippets/ch10-layers`、bookhub 中间件栈 |
 | `ch11` | 第 11 章 配置、日志与项目架构 | bookhub `config`/`error`/`telemetry`/`state` |
 | `ch12` | 第 12 章 SQLx 与数据库基础 | bookhub `db` 模块、迁移、`/health/ready` |
+| `ch13` | 第 13 章 用户模块：注册、登录与密码安全 | bookhub `modules/users` |
 
 后续章节的 tag 将随仓库提交持续补充。
 

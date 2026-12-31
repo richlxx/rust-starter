@@ -18,7 +18,7 @@ use validator::ValidationErrors;
 pub enum AppError {
     /// 请求字段校验失败（400）
     #[error("请求参数校验失败")]
-    Validation(ValidationErrors),
+    Validation(#[from] ValidationErrors),
 
     /// 一般业务规则拒绝（400）
     #[error("{message}")]
@@ -39,6 +39,10 @@ pub enum AppError {
     /// 与现有状态冲突（409）
     #[error("{message}")]
     Conflict { code: &'static str, message: String },
+
+    /// 数据库操作失败（500）：由 `?` 自动转换，详细错误只进日志
+    #[error("数据库操作失败")]
+    Database(#[from] sqlx::Error),
 
     /// 未预期的内部错误（500）：详细信息只进日志，不返回给客户端
     #[error(transparent)]
@@ -79,6 +83,15 @@ impl IntoResponse for AppError {
             AppError::Forbidden { code, message } => (StatusCode::FORBIDDEN, code, message, None),
             AppError::NotFound(message) => (StatusCode::NOT_FOUND, "NOT_FOUND", message, None),
             AppError::Conflict { code, message } => (StatusCode::CONFLICT, code, message, None),
+            AppError::Database(err) => {
+                tracing::error!(error = ?err, "database error");
+                (
+                    StatusCode::INTERNAL_SERVER_ERROR,
+                    "INTERNAL_ERROR",
+                    "服务器内部错误".to_owned(),
+                    None,
+                )
+            }
             AppError::Internal(err) => {
                 // 完整错误链只写日志；响应里只有笼统提示，避免泄露 SQL、路径等内部信息
                 tracing::error!(error = ?err, "internal server error");
