@@ -27,7 +27,7 @@ pub async fn create(
     Path(book_id): Path<Uuid>,
     Json(payload): Json<CreateCopyRequest>,
 ) -> Result<(StatusCode, Json<CopyResponse>), AppError> {
-    let copy = service::create(&state.db, book_id, payload).await?;
+    let copy = service::create(&state, book_id, payload).await?;
     Ok((StatusCode::CREATED, Json(copy.into())))
 }
 
@@ -38,5 +38,5 @@ pub async fn update_status(
     Path(id): Path<Uuid>,
     Json(payload): Json<UpdateCopyStatusRequest>,
 ) -> Result<Json<CopyResponse>, AppError> {
-    Ok(Json(service::update_status(&state.db, id, payload).await?.into()))
+    Ok(Json(service::update_status(&state, id, payload).await?.into()))
 }

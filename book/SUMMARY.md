@@ -27,3 +27,7 @@
 - [第 15 章 图书与目录管理](./ch15-books-catalog.md)
 - [第 16 章 借阅核心：事务与并发控制](./ch16-loans-transactions.md)
 - [第 17 章 评论、评分与预约排队](./ch17-reviews-reservations.md)
+
+# 第四部分 生产级能力
+
+- [第 18 章 Redis 缓存实战：详情、热榜与三大经典问题](./ch18-redis-caching.md)

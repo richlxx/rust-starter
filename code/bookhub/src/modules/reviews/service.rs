@@ -4,6 +4,7 @@ use uuid::Uuid;
 use validator::Validate;
 
 use crate::auth::extract::AuthUser;
+use crate::cache;
 use crate::error::AppError;
 use crate::pagination::PageResponse;
 use crate::state::AppState;
@@ -60,6 +61,8 @@ pub async fn create(
     }
     repo::adjust_book_rating(&mut tx, book_id, i32::from(payload.rating), 1).await?;
     tx.commit().await?;
+    // 评分均值/数量变化，删除图书详情缓存
+    cache::invalidate_book(&state.redis, book_id).await;
 
     let record = repo::find_view(&state.db, review_id)
         .await?
@@ -93,7 +96,9 @@ pub async fn update(
     if delta != 0 {
         repo::adjust_book_rating(&mut tx, review.book_id, delta, 0).await?;
     }
+    let book_id = review.book_id;
     tx.commit().await?;
+    cache::invalidate_book(&state.redis, book_id).await;
 
     let record = repo::find_view(&state.db, review_id)
         .await?
@@ -111,7 +116,9 @@ pub async fn delete(state: &AppState, auth: &AuthUser, review_id: Uuid) -> Resul
     }
     repo::delete(&mut tx, review_id).await?;
     repo::adjust_book_rating(&mut tx, review.book_id, -i32::from(review.rating), -1).await?;
+    let book_id = review.book_id;
     tx.commit().await?;
+    cache::invalidate_book(&state.redis, book_id).await;
     Ok(())
 }
 

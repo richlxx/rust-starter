@@ -1,15 +1,17 @@
 //! 图书业务规则：校验、错误映射、封面上传（魔数校验 + 随机文件名）。
 
 use std::path::PathBuf;
+use std::time::Duration;
 
 use uuid::Uuid;
 use validator::Validate;
 
+use crate::cache;
 use crate::error::AppError;
 use crate::pagination::PageResponse;
 use crate::state::AppState;
 
-use super::dto::{BookListQuery, BookResponse, CreateBookRequest, UpdateBookRequest};
+use super::dto::{BookListQuery, BookResponse, CreateBookRequest, HotBooksQuery, UpdateBookRequest};
 use super::repo::{self, NewBook};
 
 const MAX_COVER_BYTES: usize = 2 * 1024 * 1024;
@@ -18,10 +20,109 @@ pub async fn list(state: &AppState, query: BookListQuery) -> Result<PageResponse
     repo::list(&state.db, &query).await.map_err(AppError::Database)
 }
 
+/// 图书详情：cache-aside 读取，带负缓存（防穿透）、重建互斥锁（防击穿）与 TTL 抖动（防雪崩）。
 pub async fn get(state: &AppState, id: Uuid) -> Result<BookResponse, AppError> {
-    repo::find_view(&state.db, id)
-        .await?
-        .ok_or_else(|| AppError::NotFound(format!("图书 {id} 不存在")))
+    let key = cache::book_detail_key(id);
+
+    // 1. 读缓存：正缓存直接返回；负缓存（"null"）返回 404
+    match cache::get(&state.redis, &key).await {
+        Ok(Some(raw)) => match serde_json::from_str::<Option<BookResponse>>(&raw) {
+            Ok(Some(book)) => return Ok(book),
+            Ok(None) => return Err(AppError::NotFound(format!("图书 {id} 不存在"))),
+            Err(err) => {
+                tracing::warn!(error = ?err, book_id = %id, "图书缓存反序列化失败，回源数据库");
+            }
+        },
+        Ok(None) => {}
+        Err(err) => tracing::warn!(error = ?err, book_id = %id, "读取图书缓存失败，降级查库"),
+    }
+
+    // 2. 未命中：用 SET NX PX 抢“重建锁”，同一时刻只放一个请求回源
+    let lock_key = cache::book_detail_lock_key(id);
+    let lock_token = Uuid::new_v4().simple().to_string();
+    let acquired =
+        cache::set_nx_px(&state.redis, &lock_key, &lock_token, cache::CACHE_LOCK_TTL_MS)
+            .await
+            .unwrap_or(false);
+
+    if !acquired {
+        // 其他请求正在重建：短暂等待后重读缓存，最多 3 次
+        for _ in 0..3 {
+            tokio::time::sleep(Duration::from_millis(40)).await;
+            if let Ok(Some(raw)) = cache::get(&state.redis, &key).await {
+                match serde_json::from_str::<Option<BookResponse>>(&raw) {
+                    Ok(Some(book)) => return Ok(book),
+                    Ok(None) => return Err(AppError::NotFound(format!("图书 {id} 不存在"))),
+                    Err(_) => break,
+                }
+            }
+        }
+        // 仍未等到：直接查库降级返回，不回填缓存（避免惊群写放大）
+        return repo::find_view(&state.db, id)
+            .await?
+            .ok_or_else(|| AppError::NotFound(format!("图书 {id} 不存在")));
+    }
+
+    // 3. 持有重建锁：查库并回填（存在 → 正缓存 + 抖动 TTL；不存在 → 负缓存）
+    let book = repo::find_view(&state.db, id).await;
+    if let Ok(found) = &book {
+        let fill = match found {
+            Some(book) => match serde_json::to_string(&Some(book)) {
+                Ok(raw) => {
+                    cache::set_ex(
+                        &state.redis,
+                        &key,
+                        &raw,
+                        cache::jittered_ttl(
+                            cache::BOOK_DETAIL_TTL_SECS,
+                            cache::BOOK_DETAIL_TTL_JITTER_SECS,
+                        ),
+                    )
+                    .await
+                }
+                Err(err) => {
+                    tracing::warn!(error = ?err, book_id = %id, "图书缓存序列化失败");
+                    Ok(())
+                }
+            },
+            None => {
+                cache::set_ex(&state.redis, &key, cache::MISSING_MARKER, cache::BOOK_MISSING_TTL_SECS)
+                    .await
+            }
+        };
+        if let Err(err) = fill {
+            tracing::warn!(error = ?err, book_id = %id, "回填图书缓存失败");
+        }
+    }
+    // 无论查库成功与否都要释放重建锁（简化版直接 DEL；用 token 校验的 Lua 版本见第 19 章）
+    if let Err(err) = cache::del(&state.redis, &lock_key).await {
+        tracing::warn!(error = ?err, book_id = %id, "释放图书缓存重建锁失败");
+    }
+
+    book?.ok_or_else(|| AppError::NotFound(format!("图书 {id} 不存在")))
+}
+
+/// 热门图书榜：整体缓存 JSON，TTL 5 分钟 + 抖动；榜单允许适度滞后，不做写路径失效。
+pub async fn hot(state: &AppState, query: HotBooksQuery) -> Result<Vec<BookResponse>, AppError> {
+    let limit = query.normalized_limit();
+    let key = cache::hot_books_key(limit as usize);
+    if let Ok(Some(raw)) = cache::get(&state.redis, &key).await {
+        if let Ok(books) = serde_json::from_str::<Vec<BookResponse>>(&raw) {
+            return Ok(books);
+        }
+    }
+
+    let books = repo::hot(&state.db, limit).await?;
+    match serde_json::to_string(&books) {
+        Ok(raw) => {
+            let ttl = cache::jittered_ttl(cache::HOT_BOOKS_TTL_SECS, cache::HOT_BOOKS_TTL_JITTER_SECS);
+            if let Err(err) = cache::set_ex(&state.redis, &key, &raw, ttl).await {
+                tracing::warn!(error = ?err, "写入热门图书缓存失败");
+            }
+        }
+        Err(err) => tracing::warn!(error = ?err, "热门图书序列化失败"),
+    }
+    Ok(books)
 }
 
 pub async fn create(state: &AppState, payload: CreateBookRequest) -> Result<BookResponse, AppError> {
@@ -76,12 +177,17 @@ pub async fn update(
     if !updated {
         return Err(AppError::NotFound(format!("图书 {id} 不存在")));
     }
+    // 先更新数据库，再删除缓存（下一章/本节讨论的 Cache-Aside 失效顺序）
+    cache::invalidate_book(&state.redis, id).await;
     get(state, id).await
 }
 
 pub async fn delete(state: &AppState, id: Uuid) -> Result<(), AppError> {
     match repo::delete(&state.db, id).await {
-        Ok(true) => Ok(()),
+        Ok(true) => {
+            cache::invalidate_book(&state.redis, id).await;
+            Ok(())
+        }
         Ok(false) => Err(AppError::NotFound(format!("图书 {id} 不存在"))),
         Err(err) => Err(map_book_error(err)),
     }
@@ -118,6 +224,7 @@ pub async fn save_cover(state: &AppState, id: Uuid, bytes: &[u8]) -> Result<Book
 
     let cover_url = format!("/uploads/{file_name}");
     repo::set_cover(&state.db, id, &cover_url).await?;
+    cache::invalidate_book(&state.redis, id).await;
     get(state, id).await
 }
 

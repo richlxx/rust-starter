@@ -2,7 +2,9 @@ use sqlx::PgPool;
 use uuid::Uuid;
 use validator::Validate;
 
+use crate::cache;
 use crate::error::AppError;
+use crate::state::AppState;
 
 use super::dto::{CreateCopyRequest, UpdateCopyStatusRequest};
 use super::model::BookCopy;
@@ -23,18 +25,21 @@ pub async fn list_by_book(pool: &PgPool, book_id: Uuid) -> Result<Vec<BookCopy>,
 }
 
 pub async fn create(
-    pool: &PgPool,
+    state: &AppState,
     book_id: Uuid,
     payload: CreateCopyRequest,
 ) -> Result<BookCopy, AppError> {
     payload.validate()?;
-    repo::insert(pool, Uuid::now_v7(), book_id, payload.barcode.trim())
+    let copy = repo::insert(&state.db, Uuid::now_v7(), book_id, payload.barcode.trim())
         .await
-        .map_err(|err| map_copy_error(err, book_id))
+        .map_err(|err| map_copy_error(err, book_id))?;
+    // 可借副本数变化了，删除图书详情缓存
+    cache::invalidate_book(&state.redis, book_id).await;
+    Ok(copy)
 }
 
 pub async fn update_status(
-    pool: &PgPool,
+    state: &AppState,
     copy_id: Uuid,
     payload: UpdateCopyStatusRequest,
 ) -> Result<BookCopy, AppError> {
@@ -46,7 +51,7 @@ pub async fn update_status(
         ));
     }
 
-    let mut tx = pool.begin().await?;
+    let mut tx = state.db.begin().await?;
     let Some(copy) = repo::find_for_update(&mut tx, copy_id).await? else {
         return Err(AppError::NotFound(format!("副本 {copy_id} 不存在")));
     };
@@ -60,6 +65,7 @@ pub async fn update_status(
         .await?
         .ok_or_else(|| AppError::NotFound(format!("副本 {copy_id} 不存在")))?;
     tx.commit().await?;
+    cache::invalidate_book(&state.redis, copy.book_id).await;
     Ok(updated)
 }
 

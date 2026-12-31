@@ -23,7 +23,7 @@ rust-starter/
 | 一 | ch01 ~ ch06 | Rust 语言基础（面向有经验程序员） | ✅ 已完成 |
 | 二 | ch07 ~ ch10 | 走进 Axum：服务、路由、提取器、异步、中间件 | ✅ 已完成 |
 | 三 | ch11 ~ ch17 | 工程奠基与核心业务 | ✅ 已完成 |
-| 四 | ch18 ~ ch23 | 生产级能力 | ⏳ 待开始 |
+| 四 | ch18 ~ ch23 | 生产级能力 | 🚧 进行中（ch18 已完成） |
 | 五 | ch24 ~ ch26 | 质量、性能与安全 | ⏳ 待开始 |
 | 六 | ch27 ~ ch29 | 交付、运维与架构演进 | ⏳ 待开始 |
 | 附录 | A ~ G | 环境 / 依赖 / 数据库 / API / FAQ / 术语 / 语言对照 | ⏳ 待开始 |
@@ -51,6 +51,7 @@ rust-starter/
 | `ch15` | 第 15 章 图书与目录管理 | bookhub `modules/authors`、`categories`、`books`、`pagination` |
 | `ch16` | 第 16 章 借阅核心：事务与并发控制 | bookhub `modules/copies`、`loans`、迁移 `0002` |
 | `ch17` | 第 17 章 评论、评分与预约排队 | bookhub `modules/reviews`、`reservations`、借阅联动 |
+| `ch18` | 第 18 章 Redis 缓存实战：详情、热榜与三大经典问题 | bookhub `cache`、图书详情/热榜缓存、写路径失效 |
 
 后续章节的 tag 将随仓库提交持续补充。
 

@@ -33,6 +33,18 @@ impl BookListQuery {
     }
 }
 
+#[derive(Debug, Deserialize)]
+pub struct HotBooksQuery {
+    pub limit: Option<u32>,
+}
+
+impl HotBooksQuery {
+    /// 默认 10 本，限制在 1..=50。
+    pub fn normalized_limit(&self) -> i64 {
+        i64::from(self.limit.unwrap_or(10).clamp(1, 50))
+    }
+}
+
 /// 排序白名单：枚举映射到固定 SQL，绝不把用户输入拼进 ORDER BY。
 #[derive(Debug, Default, Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
@@ -68,7 +80,8 @@ pub struct UpdateBookRequest {
 }
 
 /// 图书视图：包含作者名、分类名、评分均值与可借副本数（由 SQL 计算）。
-#[derive(Debug, Serialize, sqlx::FromRow)]
+/// 实现 `Deserialize` 是为了从 Redis 缓存的 JSON 还原（第 18 章）。
+#[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
 pub struct BookResponse {
     pub id: Uuid,
     pub isbn: Option<String>,

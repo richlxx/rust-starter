@@ -4,6 +4,7 @@ use chrono::Utc;
 use uuid::Uuid;
 
 use crate::auth::extract::AuthUser;
+use crate::cache;
 use crate::error::AppError;
 use crate::modules::reservations::{repo as reservations_repo, service as reservations_service};
 use crate::pagination::PageResponse;
@@ -102,6 +103,7 @@ pub async fn borrow_book(
         .await?
         .ok_or_else(|| AppError::Internal(anyhow::anyhow!("刚创建的借阅记录 {loan_id} 未找到")))?;
     tx.commit().await?;
+    cache::invalidate_book(&state.redis, payload.book_id).await;
 
     Ok(LoanResponse::from_record(record, loan_cfg.daily_fine_cents, Utc::now()))
 }
@@ -143,6 +145,7 @@ pub async fn return_loan(
         .await?
         .ok_or_else(|| AppError::Internal(anyhow::anyhow!("借阅记录 {loan_id} 在归还后消失")))?;
     tx.commit().await?;
+    cache::invalidate_book(&state.redis, loan.book_id).await;
 
     Ok(LoanResponse::from_record(record, loan_cfg.daily_fine_cents, returned_at))
 }

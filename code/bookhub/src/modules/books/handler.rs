@@ -8,7 +8,7 @@ use crate::error::AppError;
 use crate::pagination::PageResponse;
 use crate::state::AppState;
 
-use super::dto::{BookListQuery, BookResponse, CreateBookRequest, UpdateBookRequest};
+use super::dto::{BookListQuery, BookResponse, CreateBookRequest, HotBooksQuery, UpdateBookRequest};
 use super::service;
 
 /// `GET /api/v1/books?keyword=&author_id=&category_id=&sort=&page=&page_size=`
@@ -17,6 +17,14 @@ pub async fn list(
     Query(query): Query<BookListQuery>,
 ) -> Result<Json<PageResponse<BookResponse>>, AppError> {
     Ok(Json(service::list(&state, query).await?))
+}
+
+/// `GET /api/v1/books/hot?limit=10` —— 热门图书榜（带缓存）
+pub async fn hot(
+    State(state): State<AppState>,
+    Query(query): Query<HotBooksQuery>,
+) -> Result<Json<Vec<BookResponse>>, AppError> {
+    Ok(Json(service::hot(&state, query).await?))
 }
 
 /// `GET /api/v1/books/{id}`

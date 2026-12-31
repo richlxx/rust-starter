@@ -78,6 +78,21 @@ pub async fn find_view(pool: &PgPool, id: Uuid) -> Result<Option<BookResponse>, 
         .await
 }
 
+/// 热门图书：按近 30 天借阅次数降序，其次评分均值与 id（次序稳定）。
+pub async fn hot(pool: &PgPool, limit: i64) -> Result<Vec<BookResponse>, sqlx::Error> {
+    let sql = format!(
+        "{BOOK_VIEW_SELECT} \
+         ORDER BY (SELECT count(*) FROM loans l \
+                   WHERE l.book_id = b.id AND l.borrowed_at > now() - interval '30 days') DESC, \
+                  rating_avg DESC, b.id ASC \
+         LIMIT $1"
+    );
+    sqlx::query_as::<_, BookResponse>(AssertSqlSafe(sql))
+        .bind(limit)
+        .fetch_all(pool)
+        .await
+}
+
 pub struct NewBook<'a> {
     pub id: Uuid,
     pub isbn: Option<&'a str>,
