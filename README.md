@@ -47,6 +47,7 @@ rust-starter/
 | `ch11` | 第 11 章 配置、日志与项目架构 | bookhub `config`/`error`/`telemetry`/`state` |
 | `ch12` | 第 12 章 SQLx 与数据库基础 | bookhub `db` 模块、迁移、`/health/ready` |
 | `ch13` | 第 13 章 用户模块：注册、登录与密码安全 | bookhub `modules/users` |
+| `ch14` | 第 14 章 JWT 认证与 Refresh Token | bookhub `auth`、`cache`、`/users/me` |
 
 后续章节的 tag 将随仓库提交持续补充。
 
@@ -72,11 +73,11 @@ cargo run -p ch02-ownership
 
 ```bash
 cd code/bookhub
-docker compose up -d postgres
+docker compose up -d postgres redis
 cp .env.example .env          # 提供 DATABASE_URL 等本地变量
 cd ..
 cargo run -p bookhub          # 启动时自动执行迁移
-cargo test -p bookhub         # 需要 DATABASE_URL（.env 中已给出）
+cargo test -p bookhub         # 需要 DATABASE_URL 与可用的 Redis
 ```
 
 ## 本地构建书稿（可选）

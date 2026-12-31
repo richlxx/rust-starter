@@ -30,7 +30,7 @@ fn register_body(username: &str, email: &str, password: &str) -> serde_json::Val
 
 #[sqlx::test]
 async fn register_creates_user_and_hashes_password(pool: PgPool) {
-    let state = test_state_with(pool.clone());
+    let state = test_state_with(pool.clone()).await;
     let response = send(
         &state,
         Method::POST,
@@ -59,7 +59,7 @@ async fn register_creates_user_and_hashes_password(pool: PgPool) {
 
 #[sqlx::test]
 async fn register_rejects_duplicate_username_or_email(pool: PgPool) {
-    let state = test_state_with(pool);
+    let state = test_state_with(pool).await;
     let first = send(
         &state,
         Method::POST,
@@ -92,7 +92,7 @@ async fn register_rejects_duplicate_username_or_email(pool: PgPool) {
 
 #[sqlx::test]
 async fn register_returns_field_level_validation_details(pool: PgPool) {
-    let state = test_state_with(pool);
+    let state = test_state_with(pool).await;
     let response = send(
         &state,
         Method::POST,
@@ -110,7 +110,7 @@ async fn register_returns_field_level_validation_details(pool: PgPool) {
 
 #[sqlx::test]
 async fn register_rejects_invalid_username_characters(pool: PgPool) {
-    let state = test_state_with(pool);
+    let state = test_state_with(pool).await;
     let response = send(
         &state,
         Method::POST,
@@ -124,7 +124,7 @@ async fn register_rejects_invalid_username_characters(pool: PgPool) {
 
 #[sqlx::test]
 async fn login_succeeds_with_username_or_email(pool: PgPool) {
-    let state = test_state_with(pool);
+    let state = test_state_with(pool).await;
     let created = send(
         &state,
         Method::POST,
@@ -142,7 +142,11 @@ async fn login_succeeds_with_username_or_email(pool: PgPool) {
     )
     .await;
     assert_eq!(by_username.status(), StatusCode::OK);
-    assert_eq!(json_body(by_username).await["username"], "alice");
+    let body = json_body(by_username).await;
+    assert_eq!(body["user"]["username"], "alice");
+    assert_eq!(body["token_type"], "Bearer");
+    assert!(body["access_token"].is_string());
+    assert!(body["refresh_token"].is_string());
 
     let by_email = send(
         &state,
@@ -152,11 +156,12 @@ async fn login_succeeds_with_username_or_email(pool: PgPool) {
     )
     .await;
     assert_eq!(by_email.status(), StatusCode::OK);
+    assert_eq!(json_body(by_email).await["user"]["username"], "alice");
 }
 
 #[sqlx::test]
 async fn login_fails_with_same_error_for_unknown_user_or_wrong_password(pool: PgPool) {
-    let state = test_state_with(pool);
+    let state = test_state_with(pool).await;
     send(
         &state,
         Method::POST,
@@ -188,7 +193,7 @@ async fn login_fails_with_same_error_for_unknown_user_or_wrong_password(pool: Pg
 
 #[sqlx::test]
 async fn disabled_user_cannot_login(pool: PgPool) {
-    let state = test_state_with(pool.clone());
+    let state = test_state_with(pool.clone()).await;
     send(
         &state,
         Method::POST,

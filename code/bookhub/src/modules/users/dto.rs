@@ -52,3 +52,20 @@ impl From<User> for UserResponse {
         }
     }
 }
+
+/// 登录 / 刷新令牌的响应：双令牌 + 当前用户信息。
+#[derive(Debug, Serialize)]
+pub struct TokenResponse {
+    pub access_token: String,
+    pub refresh_token: String,
+    pub token_type: &'static str,
+    /// access token 剩余有效秒数
+    pub expires_in: i64,
+    pub user: UserResponse,
+}
+
+#[derive(Debug, Deserialize, Validate)]
+pub struct RefreshRequest {
+    #[validate(length(min = 1, message = "缺少 refresh_token"))]
+    pub refresh_token: String,
+}

@@ -1,3 +1,4 @@
+use bookhub::cache;
 use bookhub::config::AppConfig;
 use bookhub::db;
 use bookhub::state::AppState;
@@ -35,7 +36,16 @@ async fn main() {
     }
     tracing::info!("数据库连接就绪，迁移已应用");
 
-    let state = AppState::new(config, pool);
+    let redis = match cache::connect(&config.redis.url).await {
+        Ok(redis) => redis,
+        Err(err) => {
+            eprintln!("无法连接 Redis：{err}");
+            std::process::exit(1);
+        }
+    };
+    tracing::info!("Redis 连接就绪");
+
+    let state = AppState::new(config, pool, redis);
     let listener = tokio::net::TcpListener::bind(&addr)
         .await
         .unwrap_or_else(|e| panic!("无法监听 {addr}: {e}"));

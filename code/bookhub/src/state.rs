@@ -4,6 +4,7 @@
 
 use std::sync::Arc;
 
+use redis::aio::ConnectionManager;
 use sqlx::PgPool;
 
 use crate::config::AppConfig;
@@ -12,10 +13,11 @@ use crate::config::AppConfig;
 pub struct AppState {
     pub config: Arc<AppConfig>,
     pub db: PgPool,
+    pub redis: ConnectionManager,
 }
 
 impl AppState {
-    pub fn new(config: AppConfig, db: PgPool) -> Self {
-        Self { config: Arc::new(config), db }
+    pub fn new(config: AppConfig, db: PgPool, redis: ConnectionManager) -> Self {
+        Self { config: Arc::new(config), db, redis }
     }
 }

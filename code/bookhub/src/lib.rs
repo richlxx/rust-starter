@@ -5,6 +5,8 @@
 //! - `config` / `state` / `error` / `telemetry` / `routes` / `db` 是基础设施；
 //! - 业务模块将放入 `modules/`，每个模块内部按 handler / service / repo / dto / model 分层。
 
+pub mod auth;
+pub mod cache;
 pub mod config;
 pub mod db;
 pub mod error;

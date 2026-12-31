@@ -13,11 +13,12 @@ use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetReques
 use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::TraceLayer;
 
-use crate::db;
 use crate::state::AppState;
+use crate::{cache, db};
 
 pub fn router(state: AppState) -> Router {
-    let api_v1 = Router::new().merge(crate::modules::users::routes::router());
+    let api_v1 = Router::new()
+        .merge(crate::modules::users::routes::router());
 
     Router::new()
         .route("/health/live", get(live))
@@ -53,14 +54,25 @@ async fn live(State(state): State<AppState>) -> Json<serde_json::Value> {
     }))
 }
 
-/// 就绪探针：检查数据库连通性。失败返回 503，负载均衡应停止向该实例转发流量。
+/// 就绪探针：检查数据库与 Redis 连通性。任一失败返回 503，负载均衡应停止向该实例转发流量。
 async fn ready(State(state): State<AppState>) -> (StatusCode, Json<serde_json::Value>) {
-    let db_ok = tokio::time::timeout(Duration::from_secs(2), db::ping(&state.db)).await;
-    match db_ok {
-        Ok(Ok(())) => (StatusCode::OK, Json(json!({ "status": "ok", "checks": { "database": "ok" } }))),
-        _ => (
+    let db_ok = tokio::time::timeout(Duration::from_secs(2), db::ping(&state.db))
+        .await
+        .is_ok_and(|result| result.is_ok());
+    let redis_ok = tokio::time::timeout(Duration::from_secs(2), cache::ping(&state.redis))
+        .await
+        .is_ok_and(|result| result.is_ok());
+
+    let checks = json!({
+        "database": if db_ok { "ok" } else { "error" },
+        "redis": if redis_ok { "ok" } else { "error" },
+    });
+    if db_ok && redis_ok {
+        (StatusCode::OK, Json(json!({ "status": "ok", "checks": checks })))
+    } else {
+        (
             StatusCode::SERVICE_UNAVAILABLE,
-            Json(json!({ "status": "unavailable", "checks": { "database": "error" } })),
-        ),
+            Json(json!({ "status": "unavailable", "checks": checks })),
+        )
     }
 }

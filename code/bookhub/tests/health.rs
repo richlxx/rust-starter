@@ -14,7 +14,7 @@ async fn json_body(response: axum::response::Response) -> serde_json::Value {
 
 #[tokio::test]
 async fn live_health_check_returns_ok() {
-    let response = build_router(test_state())
+    let response = build_router(test_state().await)
         .oneshot(Request::builder().uri("/health/live").body(Body::empty()).unwrap())
         .await
         .unwrap();
@@ -26,8 +26,8 @@ async fn live_health_check_returns_ok() {
 }
 
 #[sqlx::test]
-async fn ready_returns_ok_when_database_is_up(pool: PgPool) {
-    let response = build_router(test_state_with(pool))
+async fn ready_returns_ok_when_dependencies_are_up(pool: PgPool) {
+    let response = build_router(test_state_with(pool).await)
         .oneshot(Request::builder().uri("/health/ready").body(Body::empty()).unwrap())
         .await
         .unwrap();
@@ -35,6 +35,7 @@ async fn ready_returns_ok_when_database_is_up(pool: PgPool) {
     let json = json_body(response).await;
     assert_eq!(json["status"], "ok");
     assert_eq!(json["checks"]["database"], "ok");
+    assert_eq!(json["checks"]["redis"], "ok");
 }
 
 #[tokio::test]
@@ -43,7 +44,7 @@ async fn ready_returns_503_when_database_is_unreachable() {
         .acquire_timeout(std::time::Duration::from_millis(200))
         .connect_lazy("postgres://bookhub:bookhub@127.0.0.1:1/bookhub")
         .unwrap();
-    let response = build_router(test_state_with(pool))
+    let response = build_router(test_state_with(pool).await)
         .oneshot(Request::builder().uri("/health/ready").body(Body::empty()).unwrap())
         .await
         .unwrap();
@@ -51,4 +52,5 @@ async fn ready_returns_503_when_database_is_unreachable() {
     let json = json_body(response).await;
     assert_eq!(json["status"], "unavailable");
     assert_eq!(json["checks"]["database"], "error");
+    assert_eq!(json["checks"]["redis"], "ok");
 }

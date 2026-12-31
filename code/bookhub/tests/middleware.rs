@@ -8,7 +8,7 @@ use tower::ServiceExt;
 
 #[tokio::test]
 async fn response_includes_generated_request_id() {
-    let response = build_router(test_state())
+    let response = build_router(test_state().await)
         .oneshot(Request::builder().uri("/health/live").body(Body::empty()).unwrap())
         .await
         .unwrap();
@@ -19,7 +19,7 @@ async fn response_includes_generated_request_id() {
 
 #[tokio::test]
 async fn incoming_request_id_is_propagated() {
-    let response = build_router(test_state())
+    let response = build_router(test_state().await)
         .oneshot(
             Request::builder()
                 .uri("/health/live")
