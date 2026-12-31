@@ -26,3 +26,4 @@
 - [第 14 章 JWT 认证与 Refresh Token](./ch14-jwt-auth.md)
 - [第 15 章 图书与目录管理](./ch15-books-catalog.md)
 - [第 16 章 借阅核心：事务与并发控制](./ch16-loans-transactions.md)
+- [第 17 章 评论、评分与预约排队](./ch17-reviews-reservations.md)

@@ -25,7 +25,9 @@ pub fn router(state: AppState) -> Router {
         .merge(crate::modules::categories::routes::router())
         .merge(crate::modules::books::routes::router())
         .merge(crate::modules::copies::routes::router())
-        .merge(crate::modules::loans::routes::router());
+        .merge(crate::modules::loans::routes::router())
+        .merge(crate::modules::reviews::routes::router())
+        .merge(crate::modules::reservations::routes::router());
 
     Router::new()
         .route("/health/live", get(live))

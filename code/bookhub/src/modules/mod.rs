@@ -5,4 +5,6 @@ pub mod books;
 pub mod categories;
 pub mod copies;
 pub mod loans;
+pub mod reservations;
+pub mod reviews;
 pub mod users;

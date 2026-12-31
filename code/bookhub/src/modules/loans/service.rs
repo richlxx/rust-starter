@@ -5,6 +5,7 @@ use uuid::Uuid;
 
 use crate::auth::extract::AuthUser;
 use crate::error::AppError;
+use crate::modules::reservations::{repo as reservations_repo, service as reservations_service};
 use crate::pagination::PageResponse;
 use crate::state::AppState;
 
@@ -57,12 +58,30 @@ pub async fn borrow_book(
         return Err(AppError::conflict("ALREADY_BORROWED", "你已借阅这本书且尚未归还"));
     }
 
-    // 5. 原子选副本：并发请求通过 SKIP LOCKED 各取各的副本
+    // 5. 预约优先权：先在图书锁下清理过期的待取预约，再判断副本是否被预约预留
+    reservations_repo::expire_overdue_ready(&mut tx, payload.book_id).await?;
+    let own_ready =
+        reservations_repo::find_ready_for_user_for_update(&mut tx, payload.book_id, user_id).await?;
+    if own_ready.is_none() {
+        // 非预约持有人：可借副本必须多于未过期的 ready 预约数，否则副本已被预留
+        let available =
+            reservations_repo::count_available_copies(&mut tx, payload.book_id).await?;
+        let active_ready =
+            reservations_repo::count_active_ready(&mut tx, payload.book_id).await?;
+        if active_ready > 0 && available <= active_ready {
+            return Err(AppError::conflict(
+                "BOOK_RESERVED",
+                "该书的可借副本已被预约读者预留，请预约排队",
+            ));
+        }
+    }
+
+    // 6. 原子选副本：并发请求通过 SKIP LOCKED 各取各的副本
     let Some(copy_id) = repo::pick_available_copy(&mut tx, payload.book_id).await? else {
         return Err(AppError::conflict("NO_AVAILABLE_COPY", "暂无可借副本"));
     };
 
-    // 6. 创建借阅记录：部分唯一索引 loans_copy_open_unique 作为最后一道防线
+    // 7. 创建借阅记录：部分唯一索引 loans_copy_open_unique 作为最后一道防线
     let loan_id = Uuid::now_v7();
     if let Err(err) = repo::insert_loan(
         &mut tx,
@@ -76,6 +95,8 @@ pub async fn borrow_book(
     {
         return Err(map_loan_error(err));
     }
+    // 借到书即视为预约目标已达成：把该用户在该书上的 waiting / ready 预约标记为 fulfilled
+    reservations_repo::fulfill_open_reservations(&mut tx, payload.book_id, user_id).await?;
 
     let record = repo::find_record(&mut tx, loan_id)
         .await?
@@ -108,6 +129,15 @@ pub async fn return_loan(
     let fine_cents = compute_fine(loan.due_at, returned_at, loan_cfg.daily_fine_cents);
     repo::close_loan(&mut tx, loan_id, returned_at, fine_cents).await?;
     repo::release_copy(&mut tx, loan.copy_id).await?;
+
+    // 副本回到可借池后，若等待队列非空，按先来后到把队首提升为待取（限期取书）
+    repo::lock_book(&mut tx, loan.book_id).await?;
+    let _ = reservations_service::promote_next_waiting(
+        &mut tx,
+        loan.book_id,
+        loan_cfg.reservation_hold_days,
+    )
+    .await?;
 
     let record = repo::find_record(&mut tx, loan_id)
         .await?
@@ -142,6 +172,15 @@ pub async fn renew_loan(
         return Err(AppError::conflict(
             "RENEW_LIMIT_REACHED",
             format!("每笔借阅最多续借 {} 次", loan_cfg.max_renews),
+        ));
+    }
+
+    // 有读者排队或待取时不允许续借（先锁图书，与借书/还书的锁顺序一致）
+    repo::lock_book(&mut tx, loan.book_id).await?;
+    if reservations_repo::has_blocking_reservations(&mut tx, loan.book_id).await? {
+        return Err(AppError::conflict(
+            "RESERVATION_EXISTS",
+            "该书有其他读者预约，不能续借",
         ));
     }
 
