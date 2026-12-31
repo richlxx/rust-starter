@@ -1,0 +1,15 @@
+# Rust
+/target/
+**/target/
+**/*.rs.bk
+
+# 环境与运行时产物
+.env
+uploads/
+*.log
+*.pem
+
+# 编辑器与系统
+.idea/
+.vscode/
+.DS_Store

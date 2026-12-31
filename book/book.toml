@@ -1,0 +1,8 @@
+[book]
+title = "Rust 后端开发实战：Axum 从入门到生产"
+authors = ["rust-starter"]
+language = "zh-CN"
+src = "."
+
+[output.html]
+default-theme = "rust"

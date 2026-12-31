@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = [
+    "snippets/ch01-hello",
+    "snippets/ch02-ownership",
+    "snippets/ch03-borrow",
+    "snippets/ch04-types",
+    "snippets/ch05-generics",
+    "snippets/ch06-concurrency",
+]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.85"
+
+[workspace.dependencies]
+anyhow = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
