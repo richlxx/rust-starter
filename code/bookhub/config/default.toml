@@ -36,3 +36,10 @@ auth_window_secs = 60
 # 业务接口按登录用户（未登录则按 IP）限流：api_limit 次 / api_window_secs 秒
 api_limit = 120
 api_window_secs = 60
+
+[jobs]
+# 后台定时任务：逾期扫描、预约过期清理、每日统计聚合（多实例下用 PostgreSQL 咨询锁保证同一时刻只跑一份）
+enabled = true
+overdue_scan_interval_secs = 60
+reservation_sweep_interval_secs = 60
+stats_rollup_interval_secs = 300

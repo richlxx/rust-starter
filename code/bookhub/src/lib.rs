@@ -11,6 +11,7 @@ pub mod config;
 pub mod db;
 pub mod error;
 pub mod idempotency;
+pub mod jobs;
 pub mod metrics;
 pub mod modules;
 pub mod openapi;

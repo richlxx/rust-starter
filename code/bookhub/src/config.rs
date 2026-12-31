@@ -14,6 +14,7 @@ pub struct AppConfig {
     pub loan: LoanSection,
     pub storage: StorageSection,
     pub rate_limit: RateLimitSection,
+    pub jobs: JobsSection,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -62,6 +63,14 @@ pub struct RateLimitSection {
     pub auth_window_secs: u64,
     pub api_limit: u32,
     pub api_window_secs: u64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct JobsSection {
+    pub enabled: bool,
+    pub overdue_scan_interval_secs: u64,
+    pub reservation_sweep_interval_secs: u64,
+    pub stats_rollup_interval_secs: u64,
 }
 
 impl AppConfig {
@@ -124,6 +133,12 @@ impl AppConfig {
         {
             return Err(ConfigError::Message("rate_limit 的阈值与窗口必须大于 0".into()));
         }
+        if self.jobs.overdue_scan_interval_secs == 0
+            || self.jobs.reservation_sweep_interval_secs == 0
+            || self.jobs.stats_rollup_interval_secs == 0
+        {
+            return Err(ConfigError::Message("jobs 的定时间隔必须大于 0".into()));
+        }
         Ok(())
     }
 }
@@ -145,6 +160,8 @@ mod tests {
         assert_eq!(cfg.loan.max_active_loans, 5);
         assert_eq!(cfg.rate_limit.auth_limit, 10);
         assert_eq!(cfg.rate_limit.api_limit, 120);
+        assert!(cfg.jobs.enabled);
+        assert_eq!(cfg.jobs.overdue_scan_interval_secs, 60);
         assert!(!cfg.is_production());
     }
 

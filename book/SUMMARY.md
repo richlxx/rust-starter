@@ -35,3 +35,4 @@
 - [第 20 章 API 工程化：约定、错误码与幂等键](./ch20-api-standards-idempotency.md)
 - [第 21 章 OpenAPI 文档与 Swagger UI](./ch21-openapi-swagger.md)
 - [第 22 章 可观测性：结构化日志、指标与链路追踪](./ch22-observability.md)
+- [第 23 章 后台任务与定时作业](./ch23-background-jobs.md)

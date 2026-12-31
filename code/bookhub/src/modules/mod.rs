@@ -8,4 +8,5 @@ pub mod copies;
 pub mod loans;
 pub mod reservations;
 pub mod reviews;
+pub mod stats;
 pub mod users;

@@ -51,10 +51,20 @@ async fn main() {
         .unwrap_or_else(|e| panic!("无法监听 {addr}: {e}"));
     tracing::info!(%addr, %env, "BookHub 已启动：http://{addr}/health/live");
 
-    axum::serve(listener, build_router(state))
+    // 后台定时任务：与 HTTP 服务共享同一个 AppState，通过 CancellationToken 优雅停止
+    let cancel = tokio_util::sync::CancellationToken::new();
+    let job_handles = bookhub::jobs::spawn_scheduler(state.clone(), cancel.clone());
+    let router = build_router(state);
+
+    axum::serve(listener, router)
         .with_graceful_shutdown(shutdown_signal())
         .await
         .expect("服务器异常退出");
+
+    cancel.cancel();
+    for handle in job_handles {
+        let _ = handle.await;
+    }
     tracing::info!("BookHub 已优雅退出");
     telemetry_guard.shutdown().await;
 }

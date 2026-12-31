@@ -40,6 +40,7 @@ pub fn router(state: AppState) -> Router {
         .merge(crate::modules::reviews::routes::router())
         .merge(crate::modules::reservations::routes::router())
         .merge(crate::modules::audit::routes::router())
+        .merge(crate::modules::stats::routes::router())
         .route_layer(middleware::from_fn_with_state(state.clone(), rate_limit::api_rate_limit));
 
     // 审计中间件位于最外层：只记录最终成功的写请求（被限流的 429 不会入库）

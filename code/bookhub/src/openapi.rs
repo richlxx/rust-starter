@@ -74,6 +74,7 @@ impl utoipa::Modify for SecurityAddon {
         crate::modules::reservations::handler::list_mine,
         crate::modules::reservations::handler::admin_list,
         crate::modules::audit::handler::list,
+        crate::modules::stats::handler::overview,
     ),
     components(schemas(
         crate::error::ErrorResponse,
@@ -111,6 +112,9 @@ impl utoipa::Modify for SecurityAddon {
         crate::modules::reservations::dto::ReservationResponse,
         crate::modules::audit::dto::AuditLogQuery,
         crate::modules::audit::dto::AuditLogResponse,
+        crate::modules::stats::dto::StatsOverviewResponse,
+        crate::modules::stats::dto::RealtimeStats,
+        crate::modules::stats::dto::DailyStatsResponse,
     )),
     modifiers(&SecurityAddon)
 )]

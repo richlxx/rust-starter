@@ -34,9 +34,9 @@ async fn openapi_document_lists_all_endpoints_and_schemas() {
     assert_eq!(doc["info"]["title"], "BookHub API");
     assert_eq!(doc["info"]["version"], "0.1.0");
 
-    // 27 个唯一路径、41 个操作全部注册（同一路径上的多个方法合并在一个 Path Item 下）
+    // 28 个唯一路径、42 个操作全部注册（同一路径上的多个方法合并在一个 Path Item 下）
     let paths = doc["paths"].as_object().expect("paths 应为对象");
-    assert_eq!(paths.len(), 27, "paths 数量不符: {:?}", paths.keys().collect::<Vec<_>>());
+    assert_eq!(paths.len(), 28, "paths 数量不符: {:?}", paths.keys().collect::<Vec<_>>());
     let operation_count: usize = paths
         .values()
         .map(|item| {
@@ -47,7 +47,7 @@ async fn openapi_document_lists_all_endpoints_and_schemas() {
                 .count()
         })
         .sum();
-    assert_eq!(operation_count, 41, "OpenAPI 操作总数不符");
+    assert_eq!(operation_count, 42, "OpenAPI 操作总数不符");
     for expected in [
         "/health/live",
         "/health/ready",
@@ -66,6 +66,7 @@ async fn openapi_document_lists_all_endpoints_and_schemas() {
         "/api/v1/reservations",
         "/api/v1/reservations/{id}/cancel",
         "/api/v1/admin/audit-logs",
+        "/api/v1/admin/stats/overview",
     ] {
         assert!(paths.contains_key(expected), "缺少路径 {expected}");
     }
@@ -81,7 +82,15 @@ async fn openapi_document_lists_all_endpoints_and_schemas() {
 
     // 响应组件与安全方案
     let schemas = doc["components"]["schemas"].as_object().expect("components.schemas 应为对象");
-    for name in ["BookResponse", "LoanResponse", "ErrorResponse", "RegisterRequest"] {
+    for name in [
+        "BookResponse",
+        "LoanResponse",
+        "ErrorResponse",
+        "RegisterRequest",
+        "StatsOverviewResponse",
+        "RealtimeStats",
+        "DailyStatsResponse",
+    ] {
         assert!(schemas.contains_key(name), "缺少 schema {name}");
     }
     assert!(
