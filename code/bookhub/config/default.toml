@@ -1,6 +1,6 @@
 # BookHub 默认配置（开发环境）
 # 覆盖顺序：default.toml → <env>.toml → 环境变量 BOOKHUB_*
-# 环境变量示例：BOOKHUB_APP__PORT=4000、BOOKHUB_DATABASE__MAX_CONNECTIONS=20
+# 环境变量示例：BOOKHUB__APP__PORT=4000、BOOKHUB__DATABASE__MAX_CONNECTIONS=20
 
 [app]
 host = "127.0.0.1"

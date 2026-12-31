@@ -108,12 +108,14 @@ reservation_hold_days = 3
 
 `loan` 段就是业务规则的来源：最大同时借阅数、借期天数、最多续借次数、日罚金（分）、预约保留天数——第 16、17 章会用到。把它们放进配置而不是硬编码，测试和部署可以调整策略。
 
-环境变量按 `BOOKHUB_<SECTION>__<KEY>` 覆盖（注意前缀与段名之间是单下划线，段与键之间是双下划线）：
+环境变量按 `BOOKHUB__<SECTION>__<KEY>` 覆盖（`config` crate 会把前缀与键名之间、段与键之间都以 `separator("__")` 连接——前缀 `BOOKHUB` 之后同样是双下划线）：
 
 ```bash
-BOOKHUB_APP__PORT=4000 cargo run -p bookhub
-BOOKHUB_DATABASE__URL=postgres://... docker compose up
+BOOKHUB__APP__PORT=4000 cargo run -p bookhub
+BOOKHUB__DATABASE__URL=postgres://... docker compose up
 ```
+
+> 注意：`BOOKHUB_ENV` 与 `BOOKHUB_CONFIG_DIR` 不是 `config` crate 的来源，而是代码里用 `std::env::var` 直接读取的，所以它们保持单下划线写法。
 
 ### 加载代码
 
@@ -402,7 +404,7 @@ async fn live(State(state): State<AppState>) -> Json<serde_json::Value> {
 **小结**
 
 - 分层：`main` 装配，基础设施模块（config/state/error/telemetry/routes）在根，业务模块按 handler/service/repo/dto/model 组织，依赖单向。
-- `config` crate 多源合并 + 强类型反序列化 + `validate()` 启动期校验；环境变量覆盖格式为 `BOOKHUB_SECTION__KEY`。
+- `config` crate 多源合并 + 强类型反序列化 + `validate()` 启动期校验；环境变量覆盖格式为 `BOOKHUB__SECTION__KEY`。
 - `tracing` 用事件 + 字段 + span 输出结构化日志，`EnvFilter` 由 `RUST_LOG` 控制。
 - `AppError` 用 `thiserror` 定义错误类别与业务 code，`IntoResponse` 统一输出错误信封；内部错误只进日志，不回传细节。
 - `AppState` 只持有 `Arc` 化的共享资源，`Clone` 廉价。
