@@ -47,3 +47,15 @@ redis = { version = "1.8", features = ["tokio-comp", "connection-manager"] }
 utoipa = { version = "6", features = ["chrono", "uuid"] }
 utoipa-swagger-ui = { version = "10", features = ["axum", "vendored"] }
 proptest = "1"
+criterion = "0.8"
+
+[profile.release]
+# 体积与启动/运行性能兼顾：thin LTO + 单 codegen 单元 + 去除符号
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[profile.bench]
+# 基准测试保留优化但关闭 LTO，缩短编译等待
+lto = false
+codegen-units = 16
