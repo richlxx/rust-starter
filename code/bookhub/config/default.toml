@@ -25,3 +25,6 @@ loan_days = 30
 max_renews = 1
 daily_fine_cents = 100
 reservation_hold_days = 3
+
+[storage]
+uploads_dir = "uploads"

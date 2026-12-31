@@ -48,6 +48,7 @@ rust-starter/
 | `ch12` | 第 12 章 SQLx 与数据库基础 | bookhub `db` 模块、迁移、`/health/ready` |
 | `ch13` | 第 13 章 用户模块：注册、登录与密码安全 | bookhub `modules/users` |
 | `ch14` | 第 14 章 JWT 认证与 Refresh Token | bookhub `auth`、`cache`、`/users/me` |
+| `ch15` | 第 15 章 图书与目录管理 | bookhub `modules/authors`、`categories`、`books`、`pagination` |
 
 后续章节的 tag 将随仓库提交持续补充。
 

@@ -11,6 +11,7 @@ pub mod config;
 pub mod db;
 pub mod error;
 pub mod modules;
+pub mod pagination;
 pub mod routes;
 pub mod state;
 pub mod telemetry;

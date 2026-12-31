@@ -12,6 +12,7 @@ pub struct AppConfig {
     pub redis: RedisSection,
     pub auth: AuthSection,
     pub loan: LoanSection,
+    pub storage: StorageSection,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -46,6 +47,12 @@ pub struct LoanSection {
     pub max_renews: i32,
     pub daily_fine_cents: i64,
     pub reservation_hold_days: i64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct StorageSection {
+    /// 封面上传目录（相对工作目录）
+    pub uploads_dir: String,
 }
 
 impl AppConfig {

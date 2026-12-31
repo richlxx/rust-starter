@@ -10,6 +10,7 @@ use serde_json::json;
 use tower_http::compression::CompressionLayer;
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
+use tower_http::services::ServeDir;
 use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::TraceLayer;
 
@@ -17,13 +18,18 @@ use crate::state::AppState;
 use crate::{cache, db};
 
 pub fn router(state: AppState) -> Router {
+    let uploads_dir = state.config.storage.uploads_dir.clone();
     let api_v1 = Router::new()
-        .merge(crate::modules::users::routes::router());
+        .merge(crate::modules::users::routes::router())
+        .merge(crate::modules::authors::routes::router())
+        .merge(crate::modules::categories::routes::router())
+        .merge(crate::modules::books::routes::router());
 
     Router::new()
         .route("/health/live", get(live))
         .route("/health/ready", get(ready))
         .nest("/api/v1", api_v1)
+        .nest_service("/uploads", ServeDir::new(uploads_dir))
         // Router::layer 后添加的层位于更外层（先接触请求）：
         // 请求顺序：BodyLimit → Timeout → Compression → CORS → SetRequestId → PropagateRequestId → Trace → handler
         .layer(TraceLayer::new_for_http())
@@ -40,7 +46,7 @@ pub fn router(state: AppState) -> Router {
             StatusCode::REQUEST_TIMEOUT,
             Duration::from_secs(10),
         ))
-        .layer(DefaultBodyLimit::max(1024 * 1024))
+        .layer(DefaultBodyLimit::max(2 * 1024 * 1024))
         .with_state(state)
 }
 

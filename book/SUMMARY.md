@@ -24,3 +24,4 @@
 - [第 12 章 SQLx 与数据库基础](./ch12-sqlx-database.md)
 - [第 13 章 用户模块：注册、登录与密码安全](./ch13-users-module.md)
 - [第 14 章 JWT 认证与 Refresh Token](./ch14-jwt-auth.md)
+- [第 15 章 图书与目录管理](./ch15-books-catalog.md)
