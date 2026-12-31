@@ -7,7 +7,7 @@ use tokio::signal;
 
 #[tokio::main]
 async fn main() {
-    telemetry::init_telemetry();
+    let telemetry_guard = telemetry::init_telemetry();
 
     let config = match AppConfig::load() {
         Ok(config) => config,
@@ -56,6 +56,7 @@ async fn main() {
         .await
         .expect("服务器异常退出");
     tracing::info!("BookHub 已优雅退出");
+    telemetry_guard.shutdown().await;
 }
 
 /// 等待 Ctrl+C 或 SIGTERM（docker stop / Kubernetes 默认发送 SIGTERM）。

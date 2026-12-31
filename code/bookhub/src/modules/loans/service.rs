@@ -104,6 +104,7 @@ pub async fn borrow_book(
         .ok_or_else(|| AppError::Internal(anyhow::anyhow!("刚创建的借阅记录 {loan_id} 未找到")))?;
     tx.commit().await?;
     cache::invalidate_book(&state.redis, payload.book_id).await;
+    crate::metrics::inc_loans_created();
 
     Ok(LoanResponse::from_record(record, loan_cfg.daily_fine_cents, Utc::now()))
 }
@@ -146,6 +147,7 @@ pub async fn return_loan(
         .ok_or_else(|| AppError::Internal(anyhow::anyhow!("借阅记录 {loan_id} 在归还后消失")))?;
     tx.commit().await?;
     cache::invalidate_book(&state.redis, loan.book_id).await;
+    crate::metrics::inc_loans_returned();
 
     Ok(LoanResponse::from_record(record, loan_cfg.daily_fine_cents, returned_at))
 }

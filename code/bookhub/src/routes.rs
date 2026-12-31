@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use axum::extract::{DefaultBodyLimit, State};
-use axum::http::StatusCode;
+use axum::http::{Request, StatusCode};
 use axum::middleware;
 use axum::routing::get;
 use axum::{Json, Router};
@@ -14,13 +14,13 @@ use tower_http::cors::{Any, CorsLayer};
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::services::ServeDir;
 use tower_http::timeout::TimeoutLayer;
-use tower_http::trace::TraceLayer;
+use tower_http::trace::{DefaultOnResponse, TraceLayer};
 
 use crate::idempotency::idempotency_middleware;
 use crate::modules::audit::middleware::audit_middleware;
 use crate::rate_limit;
 use crate::state::AppState;
-use crate::{cache, db};
+use crate::{cache, db, metrics, telemetry};
 
 pub fn router(state: AppState) -> Router {
     let uploads_dir = state.config.storage.uploads_dir.clone();
@@ -47,11 +47,20 @@ pub fn router(state: AppState) -> Router {
         .merge(business_routes)
         .route_layer(middleware::from_fn_with_state(state.clone(), audit_middleware))
         // 幂等中间件放在最外层：重放的响应直接短路返回，不会重复触发审计与业务逻辑
-        .route_layer(middleware::from_fn_with_state(state.clone(), idempotency_middleware));
+        .route_layer(middleware::from_fn_with_state(state.clone(), idempotency_middleware))
+        // 指标中间件位于最外层：限流 429、幂等重放等所有 /api/v1 请求都会被计数
+        .route_layer(middleware::from_fn(metrics::middleware));
 
-    Router::new()
+    // 健康检查同样记录 HTTP 指标，便于告警面板观察探针状态
+    let health_routes = Router::new()
         .route("/health/live", get(live))
         .route("/health/ready", get(ready))
+        .route_layer(middleware::from_fn(metrics::middleware));
+
+    Router::new()
+        .merge(health_routes)
+        // Prometheus 抓取端点：位于 /api/v1 之外，不受业务限流与鉴权影响
+        .route("/metrics", get(metrics::handler))
         .nest("/api/v1", api_v1)
         .nest_service("/uploads", ServeDir::new(uploads_dir))
         // Swagger UI 与 OpenAPI JSON 导出（无需鉴权，仅只读文档）
@@ -61,7 +70,11 @@ pub fn router(state: AppState) -> Router {
         )
         // Router::layer 后添加的层位于更外层（先接触请求）：
         // 请求顺序：BodyLimit → Timeout → Compression → CORS → SetRequestId → PropagateRequestId → Trace → handler
-        .layer(TraceLayer::new_for_http())
+        .layer(
+            TraceLayer::new_for_http()
+                .make_span_with(make_request_span)
+                .on_response(DefaultOnResponse::new().level(tracing::Level::INFO)),
+        )
         .layer(PropagateRequestIdLayer::x_request_id())
         .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
         .layer(
@@ -77,6 +90,22 @@ pub fn router(state: AppState) -> Router {
         ))
         .layer(DefaultBodyLimit::max(2 * 1024 * 1024))
         .with_state(state)
+}
+
+/// 为每个请求创建 tracing span：解析入站 W3C `traceparent`，并把 OTel trace_id 记录为 span 字段，
+/// JSON 日志中即可按 trace_id 检索同一条链路上的所有日志。
+fn make_request_span(request: &Request<axum::body::Body>) -> tracing::Span {
+    let method = request.method();
+    let path = request.uri().path();
+    let span = tracing::info_span!(
+        "http_request",
+        method = %method,
+        path = %path,
+        trace_id = tracing::field::Empty,
+    );
+    telemetry::apply_trace_parent(&span, request.headers());
+    telemetry::record_trace_id(&span, request.headers());
+    span
 }
 
 /// 存活探针：进程还在运行就返回 200（不检查外部依赖）。

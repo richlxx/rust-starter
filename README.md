@@ -23,7 +23,7 @@ rust-starter/
 | 一 | ch01 ~ ch06 | Rust 语言基础（面向有经验程序员） | ✅ 已完成 |
 | 二 | ch07 ~ ch10 | 走进 Axum：服务、路由、提取器、异步、中间件 | ✅ 已完成 |
 | 三 | ch11 ~ ch17 | 工程奠基与核心业务 | ✅ 已完成 |
-| 四 | ch18 ~ ch23 | 生产级能力 | 🚧 进行中（ch18 ~ ch21 已完成） |
+| 四 | ch18 ~ ch23 | 生产级能力 | 🚧 进行中（ch18 ~ ch22 已完成） |
 | 五 | ch24 ~ ch26 | 质量、性能与安全 | ⏳ 待开始 |
 | 六 | ch27 ~ ch29 | 交付、运维与架构演进 | ⏳ 待开始 |
 | 附录 | A ~ G | 环境 / 依赖 / 数据库 / API / FAQ / 术语 / 语言对照 | ⏳ 待开始 |
@@ -55,6 +55,7 @@ rust-starter/
 | `ch19` | 第 19 章 中间件实战：Redis 限流与操作审计 | bookhub `rate_limit`、`modules/audit`、路由分组装配 |
 | `ch20` | 第 20 章 API 工程化：约定、错误码与幂等键 | bookhub `idempotency` 中间件、`tests/idempotency.rs` |
 | `ch21` | 第 21 章 OpenAPI 文档与 Swagger UI | bookhub `openapi.rs`、`ToSchema`/`IntoParams`/`#[utoipa::path]`、`/swagger-ui` |
+| `ch22` | 第 22 章 可观测性：结构化日志、指标与链路追踪 | bookhub `telemetry.rs`、`metrics.rs`、OTLP→Jaeger、Prometheus/Grafana/Jaeger compose |
 
 后续章节的 tag 将随仓库提交持续补充。
 
