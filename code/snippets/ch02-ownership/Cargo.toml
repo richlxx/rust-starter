@@ -1,0 +1,8 @@
+[package]
+name = "ch02-ownership"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+description = "第 2 章：类型、变量与所有权"
+
+[dependencies]
