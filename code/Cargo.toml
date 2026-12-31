@@ -7,6 +7,7 @@ members = [
     "snippets/ch04-types",
     "snippets/ch05-generics",
     "snippets/ch06-concurrency",
+    "snippets/ch07-hello",
 ]
 
 [workspace.package]
@@ -16,4 +17,8 @@ rust-version = "1.85"
 [workspace.dependencies]
 anyhow = "1"
 thiserror = "2"
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "signal"] }
+axum = "0.8"
+tower = { version = "0.5", features = ["util"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

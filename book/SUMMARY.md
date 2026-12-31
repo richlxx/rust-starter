@@ -10,3 +10,7 @@
 - [第 4 章 结构体、枚举、模式匹配与 Trait](./ch04-structs-enums-traits.md)
 - [第 5 章 泛型、闭包、迭代器与错误处理](./ch05-generics-iterators-errors.md)
 - [第 6 章 模块、并发与异步入门](./ch06-modules-concurrency-async.md)
+
+# 第二部分 走进 Axum
+
+- [第 7 章 第一个 Axum 服务](./ch07-first-axum-service.md)

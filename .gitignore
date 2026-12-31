@@ -11,5 +11,6 @@ uploads/
 
 # 编辑器与系统
 .idea/
+.openidea/
 .vscode/
 .DS_Store
