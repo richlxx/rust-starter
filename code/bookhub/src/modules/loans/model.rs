@@ -1,4 +1,4 @@
-use chrono::{DateTime, Utc};
+use chrono::{DateTime, TimeDelta, Utc};
 use sqlx::FromRow;
 use uuid::Uuid;
 
@@ -42,8 +42,12 @@ pub fn compute_fine(due_at: DateTime<Utc>, end: DateTime<Utc>, daily_fine_cents:
     if end <= due_at {
         return 0;
     }
-    let overdue_seconds = (end - due_at).num_seconds();
-    let days = (overdue_seconds + 86_399) / 86_400;
+    let overdue = end - due_at;
+    let mut days = overdue.num_days();
+    // 只要超过整天的部分还有哪怕 1 纳秒，也按多一天计；直接 num_seconds() 会漏掉亚秒级逾期
+    if overdue - TimeDelta::days(days) > TimeDelta::zero() {
+        days += 1;
+    }
     days * daily_fine_cents
 }
 

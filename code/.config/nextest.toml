@@ -1,0 +1,13 @@
+# cargo-nextest 配置（工作区根目录 code/.config/nextest.toml）
+# 运行：cargo nextest run -p bookhub（需要先安装 cargo-nextest）
+
+[profile.default]
+# 单个测试运行超过 60s 标记为 slow，超过 120s 强制终止，防止 CI 被挂起的用例拖死
+slow-timeout = { period = "60s", terminate-after = 2 }
+# 一个测试失败后继续跑完其他测试，便于一次看到全部失败
+fail-fast = false
+
+[profile.ci]
+# CI 中允许重试一次，用于识别偶发不稳定用例；同时把失败输出完整打印
+retries = 1
+failure-output = "immediate-final"

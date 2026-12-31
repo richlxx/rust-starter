@@ -34,4 +34,5 @@ utoipa-swagger-ui.workspace = true
 validator.workspace = true
 
 [dev-dependencies]
+proptest.workspace = true
 tower.workspace = true
