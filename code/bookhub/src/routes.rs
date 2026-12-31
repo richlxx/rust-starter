@@ -1,11 +1,38 @@
-//! 路由装配：后续章节会在这里挂载 `/api/v1` 下的各业务模块。
+//! 路由装配与全局中间件：后续章节会在这里挂载 `/api/v1` 下的各业务模块。
+
+use std::time::Duration;
 
 use axum::Json;
 use axum::Router;
+use axum::extract::DefaultBodyLimit;
+use axum::http::StatusCode;
 use axum::routing::get;
+use tower_http::compression::CompressionLayer;
+use tower_http::cors::{Any, CorsLayer};
+use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
+use tower_http::timeout::TimeoutLayer;
+use tower_http::trace::TraceLayer;
 
 pub fn router() -> Router {
-    Router::new().route("/health/live", get(live))
+    Router::new()
+        .route("/health/live", get(live))
+        // Router::layer 后添加的层位于更外层（先接触请求）：
+        // 请求顺序：BodyLimit → Timeout → Compression → CORS → SetRequestId → PropagateRequestId → Trace → handler
+        .layer(TraceLayer::new_for_http())
+        .layer(PropagateRequestIdLayer::x_request_id())
+        .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
+        .layer(
+            CorsLayer::new()
+                .allow_origin(Any)
+                .allow_methods(Any)
+                .allow_headers(Any),
+        )
+        .layer(CompressionLayer::new())
+        .layer(TimeoutLayer::with_status_code(
+            StatusCode::REQUEST_TIMEOUT,
+            Duration::from_secs(10),
+        ))
+        .layer(DefaultBodyLimit::max(1024 * 1024))
 }
 
 /// 存活探针：进程还在运行就返回 200。

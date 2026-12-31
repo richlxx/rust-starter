@@ -21,7 +21,7 @@ rust-starter/
 | 部分 | 章节 | 主题 | 状态 |
 |---|---|---|---|
 | 一 | ch01 ~ ch06 | Rust 语言基础（面向有经验程序员） | ✅ 已完成 |
-| 二 | ch07 ~ ch10 | 走进 Axum：服务、路由、提取器、异步、中间件 | ⏳ 进行中 |
+| 二 | ch07 ~ ch10 | 走进 Axum：服务、路由、提取器、异步、中间件 | ✅ 已完成 |
 | 三 | ch11 ~ ch17 | 工程奠基与核心业务 | ⏳ 待开始 |
 | 四 | ch18 ~ ch23 | 生产级能力 | ⏳ 待开始 |
 | 五 | ch24 ~ ch26 | 质量、性能与安全 | ⏳ 待开始 |
@@ -40,6 +40,10 @@ rust-starter/
 | `ch04` | 第 4 章 结构体、枚举、模式匹配与 Trait | `code/snippets/ch04-types` |
 | `ch05` | 第 5 章 泛型、闭包、迭代器与错误处理 | `code/snippets/ch05-generics` |
 | `ch06` | 第 6 章 模块、并发与异步入门 | `code/snippets/ch06-concurrency` |
+| `ch07` | 第 7 章 第一个 Axum 服务 | `code/snippets/ch07-hello` |
+| `ch08` | 第 8 章 路由、提取器与响应 | `code/snippets/ch08-extractors`、`code/bookhub`（骨架） |
+| `ch09` | 第 9 章 异步 Rust 与 Tokio 实战 | `code/snippets/ch09-async`、bookhub 优雅关闭 |
+| `ch10` | 第 10 章 Tower 与中间件 | `code/snippets/ch10-layers`、bookhub 中间件栈 |
 
 后续章节的 tag 将随仓库提交持续补充。
 

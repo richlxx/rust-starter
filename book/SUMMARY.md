@@ -16,3 +16,4 @@
 - [第 7 章 第一个 Axum 服务](./ch07-first-axum-service.md)
 - [第 8 章 路由、提取器与响应](./ch08-routing-extractors-responses.md)
 - [第 9 章 异步 Rust 与 Tokio 实战](./ch09-async-rust-tokio.md)
+- [第 10 章 Tower 与中间件](./ch10-tower-middleware.md)
