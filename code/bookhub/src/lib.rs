@@ -12,6 +12,7 @@ pub mod db;
 pub mod error;
 pub mod idempotency;
 pub mod modules;
+pub mod openapi;
 pub mod pagination;
 pub mod rate_limit;
 pub mod routes;

@@ -2,12 +2,13 @@
 
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 use uuid::Uuid;
 use validator::Validate;
 
 use super::model::User;
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct RegisterRequest {
     #[validate(length(min = 3, max = 32, message = "用户名长度需在 3~32 之间"))]
     pub username: String,
@@ -20,7 +21,7 @@ pub struct RegisterRequest {
     pub password: String,
 }
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct LoginRequest {
     #[validate(length(min = 1, message = "请输入用户名或邮箱"))]
     pub identifier: String,
@@ -30,7 +31,7 @@ pub struct LoginRequest {
 }
 
 /// 对外暴露的用户信息：显式字段列表，永远不要直接序列化 `User`。
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct UserResponse {
     pub id: Uuid,
     pub username: String,
@@ -54,7 +55,7 @@ impl From<User> for UserResponse {
 }
 
 /// 登录 / 刷新令牌的响应：双令牌 + 当前用户信息。
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct TokenResponse {
     pub access_token: String,
     pub refresh_token: String,
@@ -64,7 +65,7 @@ pub struct TokenResponse {
     pub user: UserResponse,
 }
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct RefreshRequest {
     #[validate(length(min = 1, message = "缺少 refresh_token"))]
     pub refresh_token: String,

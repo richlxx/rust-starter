@@ -203,13 +203,13 @@ pub async fn list_loans(
     filter: LoanFilter<'_>,
     query: &LoanListQuery,
 ) -> Result<PageResponse<LoanResponse>, AppError> {
-    if let Some(status) = filter.status {
-        if !LOAN_STATUSES.contains(&status) {
-            return Err(AppError::bad_request(
-                "INVALID_STATUS",
-                "status 只能是 active / overdue / returned",
-            ));
-        }
+    if let Some(status) = filter.status
+        && !LOAN_STATUSES.contains(&status)
+    {
+        return Err(AppError::bad_request(
+            "INVALID_STATUS",
+            "status 只能是 active / overdue / returned",
+        ));
     }
     let pagination = query.pagination();
     let (page, page_size) = pagination.normalized();
@@ -230,10 +230,10 @@ pub async fn list_loans(
 }
 
 fn map_loan_error(err: sqlx::Error) -> AppError {
-    if let sqlx::Error::Database(db_err) = &err {
-        if db_err.code().as_deref() == Some("23505") {
-            return AppError::conflict("COPY_ALREADY_BORROWED", "副本刚被其他读者借走，请重试");
-        }
+    if let sqlx::Error::Database(db_err) = &err
+        && db_err.code().as_deref() == Some("23505")
+    {
+        return AppError::conflict("COPY_ALREADY_BORROWED", "副本刚被其他读者借走，请重试");
     }
     AppError::Database(err)
 }

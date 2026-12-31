@@ -1,6 +1,7 @@
 //! 通用分页类型：查询参数与响应结构。
 
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct PageQuery {
@@ -29,7 +30,7 @@ impl PageQuery {
     }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct PageResponse<T> {
     pub items: Vec<T>,
     pub total: i64,

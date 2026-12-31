@@ -9,6 +9,7 @@ use axum::routing::get;
 use axum::{Json, Router};
 use serde_json::json;
 use tower_http::compression::CompressionLayer;
+use utoipa::OpenApi as _;
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::services::ServeDir;
@@ -53,6 +54,11 @@ pub fn router(state: AppState) -> Router {
         .route("/health/ready", get(ready))
         .nest("/api/v1", api_v1)
         .nest_service("/uploads", ServeDir::new(uploads_dir))
+        // Swagger UI 与 OpenAPI JSON 导出（无需鉴权，仅只读文档）
+        .merge(
+            utoipa_swagger_ui::SwaggerUi::new("/swagger-ui")
+                .url("/api-docs/openapi.json", crate::openapi::ApiDoc::openapi()),
+        )
         // Router::layer 后添加的层位于更外层（先接触请求）：
         // 请求顺序：BodyLimit → Timeout → Compression → CORS → SetRequestId → PropagateRequestId → Trace → handler
         .layer(TraceLayer::new_for_http())
@@ -74,7 +80,13 @@ pub fn router(state: AppState) -> Router {
 }
 
 /// 存活探针：进程还在运行就返回 200（不检查外部依赖）。
-async fn live(State(state): State<AppState>) -> Json<serde_json::Value> {
+#[utoipa::path(
+    get,
+    path = "/health/live",
+    tag = "health",
+    responses((status = 200, description = "服务存活（status / service / version / env）"))
+)]
+pub async fn live(State(state): State<AppState>) -> Json<serde_json::Value> {
     Json(json!({
         "status": "ok",
         "service": "bookhub",
@@ -84,7 +96,16 @@ async fn live(State(state): State<AppState>) -> Json<serde_json::Value> {
 }
 
 /// 就绪探针：检查数据库与 Redis 连通性。任一失败返回 503，负载均衡应停止向该实例转发流量。
-async fn ready(State(state): State<AppState>) -> (StatusCode, Json<serde_json::Value>) {
+#[utoipa::path(
+    get,
+    path = "/health/ready",
+    tag = "health",
+    responses(
+        (status = 200, description = "数据库与 Redis 均就绪"),
+        (status = 503, description = "依赖不可用（checks 中标注 database / redis 状态）"),
+    )
+)]
+pub async fn ready(State(state): State<AppState>) -> (StatusCode, Json<serde_json::Value>) {
     let db_ok = tokio::time::timeout(Duration::from_secs(2), db::ping(&state.db))
         .await
         .is_ok_and(|result| result.is_ok());

@@ -10,9 +10,24 @@
 use axum::Json;
 use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
+use serde::Serialize;
 use serde_json::{Value, json};
 use thiserror::Error;
+use utoipa::ToSchema;
 use validator::ValidationErrors;
+
+/// 统一错误响应体（用于 OpenAPI 文档与错误信封说明）。
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ErrorResponse {
+    pub error: ErrorBody,
+}
+
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ErrorBody {
+    pub code: String,
+    pub message: String,
+    pub details: Option<Value>,
+}
 
 #[derive(Debug, Error)]
 pub enum AppError {

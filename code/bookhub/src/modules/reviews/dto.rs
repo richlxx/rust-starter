@@ -1,5 +1,6 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 use validator::Validate;
 
@@ -7,7 +8,7 @@ use crate::pagination::PageQuery;
 
 use super::model::ReviewRecord;
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct CreateReviewRequest {
     #[validate(range(min = 1, max = 5, message = "评分必须在 1~5 之间"))]
     pub rating: i16,
@@ -16,7 +17,7 @@ pub struct CreateReviewRequest {
     pub content: String,
 }
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct UpdateReviewRequest {
     #[validate(range(min = 1, max = 5, message = "评分必须在 1~5 之间"))]
     pub rating: Option<i16>,
@@ -24,7 +25,8 @@ pub struct UpdateReviewRequest {
     pub content: Option<String>,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ReviewListQuery {
     #[serde(default = "default_page")]
     pub page: u32,
@@ -46,7 +48,7 @@ impl ReviewListQuery {
     }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct ReviewResponse {
     pub id: Uuid,
     pub book_id: Uuid,

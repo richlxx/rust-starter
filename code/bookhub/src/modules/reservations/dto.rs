@@ -1,17 +1,19 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::pagination::PageQuery;
 
 use super::model::ReservationRecord;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct CreateReservationRequest {
     pub book_id: Uuid,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct ReservationListQuery {
     pub status: Option<String>,
     pub book_id: Option<Uuid>,
@@ -37,7 +39,7 @@ impl ReservationListQuery {
     }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct ReservationResponse {
     pub id: Uuid,
     pub book_id: Uuid,

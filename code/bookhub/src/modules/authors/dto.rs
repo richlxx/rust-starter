@@ -1,25 +1,26 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
 use uuid::Uuid;
 use validator::Validate;
 
 use super::model::Author;
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct CreateAuthorRequest {
     #[validate(length(min = 1, max = 120, message = "作者名长度需在 1~120 之间"))]
     pub name: String,
     pub bio: Option<String>,
 }
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct UpdateAuthorRequest {
     #[validate(length(min = 1, max = 120, message = "作者名长度需在 1~120 之间"))]
     pub name: Option<String>,
     pub bio: Option<String>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct AuthorResponse {
     pub id: Uuid,
     pub name: String,

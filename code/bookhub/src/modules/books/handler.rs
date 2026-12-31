@@ -12,6 +12,13 @@ use super::dto::{BookListQuery, BookResponse, CreateBookRequest, HotBooksQuery, 
 use super::service;
 
 /// `GET /api/v1/books?keyword=&author_id=&category_id=&sort=&page=&page_size=`
+#[utoipa::path(
+    get,
+    path = "/api/v1/books",
+    tag = "books",
+    params(BookListQuery),
+    responses((status = 200, description = "图书分页列表（搜索/过滤/排序）", body = crate::pagination::PageResponse<BookResponse>))
+)]
 pub async fn list(
     State(state): State<AppState>,
     Query(query): Query<BookListQuery>,
@@ -20,6 +27,13 @@ pub async fn list(
 }
 
 /// `GET /api/v1/books/hot?limit=10` —— 热门图书榜（带缓存）
+#[utoipa::path(
+    get,
+    path = "/api/v1/books/hot",
+    tag = "books",
+    params(HotBooksQuery),
+    responses((status = 200, description = "热门图书榜（按近 30 天借阅次数排序）", body = Vec<BookResponse>))
+)]
 pub async fn hot(
     State(state): State<AppState>,
     Query(query): Query<HotBooksQuery>,
@@ -28,6 +42,16 @@ pub async fn hot(
 }
 
 /// `GET /api/v1/books/{id}`
+#[utoipa::path(
+    get,
+    path = "/api/v1/books/{id}",
+    tag = "books",
+    params(("id" = Uuid, Path, description = "图书 id")),
+    responses(
+        (status = 200, description = "图书详情（缓存加速）", body = BookResponse),
+        (status = 404, description = "图书不存在", body = crate::error::ErrorResponse),
+    )
+)]
 pub async fn get(
     State(state): State<AppState>,
     Path(id): Path<Uuid>,
@@ -36,6 +60,18 @@ pub async fn get(
 }
 
 /// `POST /api/v1/books`（管理员）
+#[utoipa::path(
+    post,
+    path = "/api/v1/books",
+    tag = "books",
+    security(("bearer_auth" = [])),
+    request_body = CreateBookRequest,
+    responses(
+        (status = 201, description = "创建成功", body = BookResponse),
+        (status = 400, description = "参数校验失败（INVALID_YEAR / INVALID_REFERENCE）", body = crate::error::ErrorResponse),
+        (status = 409, description = "ISBN 已存在", body = crate::error::ErrorResponse),
+    )
+)]
 pub async fn create(
     State(state): State<AppState>,
     _admin: AdminUser,
@@ -46,6 +82,19 @@ pub async fn create(
 }
 
 /// `PUT /api/v1/books/{id}`（管理员）
+#[utoipa::path(
+    put,
+    path = "/api/v1/books/{id}",
+    tag = "books",
+    security(("bearer_auth" = [])),
+    params(("id" = Uuid, Path, description = "图书 id")),
+    request_body = UpdateBookRequest,
+    responses(
+        (status = 200, description = "更新成功", body = BookResponse),
+        (status = 404, description = "图书不存在", body = crate::error::ErrorResponse),
+        (status = 409, description = "ISBN 已存在", body = crate::error::ErrorResponse),
+    )
+)]
 pub async fn update(
     State(state): State<AppState>,
     _admin: AdminUser,
@@ -56,6 +105,18 @@ pub async fn update(
 }
 
 /// `DELETE /api/v1/books/{id}`（管理员）
+#[utoipa::path(
+    delete,
+    path = "/api/v1/books/{id}",
+    tag = "books",
+    security(("bearer_auth" = [])),
+    params(("id" = Uuid, Path, description = "图书 id")),
+    responses(
+        (status = 204, description = "删除成功"),
+        (status = 404, description = "图书不存在", body = crate::error::ErrorResponse),
+        (status = 409, description = "图书存在关联借阅（BOOK_HAS_LOANS）", body = crate::error::ErrorResponse),
+    )
+)]
 pub async fn delete(
     State(state): State<AppState>,
     _admin: AdminUser,
@@ -66,6 +127,19 @@ pub async fn delete(
 }
 
 /// `POST /api/v1/books/{id}/cover`（管理员，multipart/form-data，字段名 `file`）
+#[utoipa::path(
+    post,
+    path = "/api/v1/books/{id}/cover",
+    tag = "books",
+    security(("bearer_auth" = [])),
+    params(("id" = Uuid, Path, description = "图书 id")),
+    request_body(content = String, content_type = "multipart/form-data", description = "表单字段 file：JPEG / PNG / WebP 图片，最大 2MB（按魔数校验）"),
+    responses(
+        (status = 200, description = "上传成功，返回更新后的图书", body = BookResponse),
+        (status = 400, description = "文件为空/过大/不是受支持的图片", body = crate::error::ErrorResponse),
+        (status = 404, description = "图书不存在", body = crate::error::ErrorResponse),
+    )
+)]
 pub async fn upload_cover(
     State(state): State<AppState>,
     _admin: AdminUser,

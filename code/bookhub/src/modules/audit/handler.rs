@@ -10,6 +10,17 @@ use super::dto::{AuditLogQuery, AuditLogResponse};
 use super::service;
 
 /// `GET /api/v1/admin/audit-logs?actor_id=&action=&resource_type=&page=&page_size=`（管理员）
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/audit-logs",
+    tag = "audit",
+    security(("bearer_auth" = [])),
+    params(AuditLogQuery),
+    responses(
+        (status = 200, description = "审计日志分页列表（按时间倒序）", body = crate::pagination::PageResponse<AuditLogResponse>),
+        (status = 403, description = "需要管理员权限", body = crate::error::ErrorResponse),
+    )
+)]
 pub async fn list(
     State(state): State<AppState>,
     _admin: AdminUser,

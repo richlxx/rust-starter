@@ -1,11 +1,13 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 use validator::Validate;
 
 use crate::pagination::PageQuery;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct BookListQuery {
     pub keyword: Option<String>,
     pub author_id: Option<Uuid>,
@@ -33,7 +35,8 @@ impl BookListQuery {
     }
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct HotBooksQuery {
     pub limit: Option<u32>,
 }
@@ -46,7 +49,7 @@ impl HotBooksQuery {
 }
 
 /// 排序白名单：枚举映射到固定 SQL，绝不把用户输入拼进 ORDER BY。
-#[derive(Debug, Default, Clone, Copy, Deserialize, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, Copy, Deserialize, PartialEq, Eq, ToSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum BookSort {
     #[default]
@@ -55,7 +58,7 @@ pub enum BookSort {
     RatingDesc,
 }
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct CreateBookRequest {
     #[validate(length(min = 1, max = 200, message = "书名长度需在 1~200 之间"))]
     pub title: String,
@@ -67,7 +70,7 @@ pub struct CreateBookRequest {
     pub description: Option<String>,
 }
 
-#[derive(Debug, Deserialize, Validate)]
+#[derive(Debug, Deserialize, Validate, ToSchema)]
 pub struct UpdateBookRequest {
     #[validate(length(min = 1, max = 200, message = "书名长度需在 1~200 之间"))]
     pub title: Option<String>,
@@ -81,7 +84,7 @@ pub struct UpdateBookRequest {
 
 /// 图书视图：包含作者名、分类名、评分均值与可借副本数（由 SQL 计算）。
 /// 实现 `Deserialize` 是为了从 Redis 缓存的 JSON 还原（第 18 章）。
-#[derive(Debug, Serialize, Deserialize, sqlx::FromRow)]
+#[derive(Debug, Serialize, Deserialize, sqlx::FromRow, ToSchema)]
 pub struct BookResponse {
     pub id: Uuid,
     pub isbn: Option<String>,

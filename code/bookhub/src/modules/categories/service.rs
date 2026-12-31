@@ -46,10 +46,10 @@ pub async fn delete(pool: &PgPool, id: Uuid) -> Result<(), AppError> {
 }
 
 fn map_category_error(err: sqlx::Error) -> AppError {
-    if let sqlx::Error::Database(db_err) = &err {
-        if db_err.code().as_deref() == Some("23505") {
-            return AppError::conflict("CATEGORY_TAKEN", "分类名已存在");
-        }
+    if let sqlx::Error::Database(db_err) = &err
+        && db_err.code().as_deref() == Some("23505")
+    {
+        return AppError::conflict("CATEGORY_TAKEN", "分类名已存在");
     }
     AppError::Database(err)
 }

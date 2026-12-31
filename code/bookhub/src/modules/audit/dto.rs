@@ -1,13 +1,15 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::pagination::PageQuery;
 
 use super::model::AuditLog;
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct AuditLogQuery {
     pub actor_id: Option<Uuid>,
     pub action: Option<String>,
@@ -32,7 +34,7 @@ impl AuditLogQuery {
     }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct AuditLogResponse {
     pub id: Uuid,
     pub actor_id: Option<Uuid>,

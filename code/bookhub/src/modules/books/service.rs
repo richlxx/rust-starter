@@ -106,10 +106,10 @@ pub async fn get(state: &AppState, id: Uuid) -> Result<BookResponse, AppError> {
 pub async fn hot(state: &AppState, query: HotBooksQuery) -> Result<Vec<BookResponse>, AppError> {
     let limit = query.normalized_limit();
     let key = cache::hot_books_key(limit as usize);
-    if let Ok(Some(raw)) = cache::get(&state.redis, &key).await {
-        if let Ok(books) = serde_json::from_str::<Vec<BookResponse>>(&raw) {
-            return Ok(books);
-        }
+    if let Ok(Some(raw)) = cache::get(&state.redis, &key).await
+        && let Ok(books) = serde_json::from_str::<Vec<BookResponse>>(&raw)
+    {
+        return Ok(books);
     }
 
     let books = repo::hot(&state.db, limit).await?;
@@ -229,10 +229,10 @@ pub async fn save_cover(state: &AppState, id: Uuid, bytes: &[u8]) -> Result<Book
 }
 
 fn validate_year(year: Option<i16>) -> Result<(), AppError> {
-    if let Some(year) = year {
-        if !(1000..=2100).contains(&year) {
-            return Err(AppError::bad_request("INVALID_YEAR", "出版年份需在 1000~2100 之间"));
-        }
+    if let Some(year) = year
+        && !(1000..=2100).contains(&year)
+    {
+        return Err(AppError::bad_request("INVALID_YEAR", "出版年份需在 1000~2100 之间"));
     }
     Ok(())
 }

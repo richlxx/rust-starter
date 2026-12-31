@@ -99,10 +99,10 @@ fn evaluate_existing(record: IdempotencyRecord, fingerprint: &str) -> Response {
                 .status(status)
                 .body(Body::from(body))
                 .unwrap_or_else(|_| StatusCode::INTERNAL_SERVER_ERROR.into_response());
-            if let Some(content_type) = content_type {
-                if let Ok(value) = HeaderValue::from_str(&content_type) {
-                    response.headers_mut().insert(CONTENT_TYPE, value);
-                }
+            if let Some(content_type) = content_type
+                && let Ok(value) = HeaderValue::from_str(&content_type)
+            {
+                response.headers_mut().insert(CONTENT_TYPE, value);
             }
             response.headers_mut().insert(
                 HeaderName::from_static(REPLAYED_HEADER),

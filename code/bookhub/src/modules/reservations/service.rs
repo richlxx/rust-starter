@@ -100,13 +100,13 @@ pub async fn list_reservations(
     filter: ReservationFilter<'_>,
     query: &ReservationListQuery,
 ) -> Result<PageResponse<ReservationResponse>, AppError> {
-    if let Some(status) = filter.status {
-        if !RESERVATION_STATUSES.contains(&status) {
-            return Err(AppError::bad_request(
-                "INVALID_STATUS",
-                "status 只能是 waiting / ready / fulfilled / cancelled / expired",
-            ));
-        }
+    if let Some(status) = filter.status
+        && !RESERVATION_STATUSES.contains(&status)
+    {
+        return Err(AppError::bad_request(
+            "INVALID_STATUS",
+            "status 只能是 waiting / ready / fulfilled / cancelled / expired",
+        ));
     }
     let pagination = query.pagination();
     let (page, page_size) = pagination.normalized();

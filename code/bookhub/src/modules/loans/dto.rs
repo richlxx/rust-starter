@@ -1,17 +1,19 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
+use utoipa::{IntoParams, ToSchema};
 use uuid::Uuid;
 
 use crate::pagination::PageQuery;
 
 use super::model::{LoanRecord, compute_fine};
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema)]
 pub struct BorrowRequest {
     pub book_id: Uuid,
 }
 
-#[derive(Debug, Deserialize)]
+#[derive(Debug, Deserialize, ToSchema, IntoParams)]
+#[into_params(parameter_in = Query)]
 pub struct LoanListQuery {
     pub status: Option<String>,
     /// 仅管理员列表使用；"我的借阅" 会忽略它
@@ -37,7 +39,7 @@ impl LoanListQuery {
     }
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, ToSchema)]
 pub struct LoanResponse {
     pub id: Uuid,
     pub user_id: Uuid,

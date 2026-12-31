@@ -138,16 +138,16 @@ pub async fn verify_password(password: String, password_hash: String) -> Result<
 
 /// 捕获唯一约束冲突（SQLSTATE 23505），翻译成对用户有意义的业务错误。
 fn map_register_error(err: sqlx::Error) -> AppError {
-    if let sqlx::Error::Database(db_err) = &err {
-        if db_err.code().as_deref() == Some("23505") {
-            return match db_err.constraint() {
-                Some("users_username_key") => {
-                    AppError::conflict("USERNAME_TAKEN", "用户名已被占用")
-                }
-                Some("users_email_key") => AppError::conflict("EMAIL_TAKEN", "邮箱已被注册"),
-                _ => AppError::Database(err),
-            };
-        }
+    if let sqlx::Error::Database(db_err) = &err
+        && db_err.code().as_deref() == Some("23505")
+    {
+        return match db_err.constraint() {
+            Some("users_username_key") => {
+                AppError::conflict("USERNAME_TAKEN", "用户名已被占用")
+            }
+            Some("users_email_key") => AppError::conflict("EMAIL_TAKEN", "邮箱已被注册"),
+            _ => AppError::Database(err),
+        };
     }
     AppError::Database(err)
 }
