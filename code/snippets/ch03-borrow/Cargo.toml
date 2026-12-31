@@ -1,0 +1,8 @@
+[package]
+name = "ch03-borrow"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+description = "第 3 章：借用、生命周期与智能指针"
+
+[dependencies]
