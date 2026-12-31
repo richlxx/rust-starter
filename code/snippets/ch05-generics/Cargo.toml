@@ -1,0 +1,10 @@
+[package]
+name = "ch05-generics"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+description = "第 5 章：泛型、闭包、迭代器与错误处理"
+
+[dependencies]
+anyhow.workspace = true
+thiserror.workspace = true
