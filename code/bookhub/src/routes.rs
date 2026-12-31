@@ -3,14 +3,14 @@
 use std::time::Duration;
 
 use axum::extract::{DefaultBodyLimit, State};
-use axum::http::{Request, StatusCode};
+use axum::http::{HeaderName, HeaderValue, Method, Request, StatusCode, header};
 use axum::middleware;
 use axum::routing::get;
 use axum::{Json, Router};
 use serde_json::json;
 use tower_http::compression::CompressionLayer;
 use utoipa::OpenApi as _;
-use tower_http::cors::{Any, CorsLayer};
+use tower_http::cors::{AllowOrigin, CorsLayer};
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::services::ServeDir;
 use tower_http::timeout::TimeoutLayer;
@@ -20,7 +20,7 @@ use crate::idempotency::idempotency_middleware;
 use crate::modules::audit::middleware::audit_middleware;
 use crate::rate_limit;
 use crate::state::AppState;
-use crate::{cache, db, metrics, telemetry};
+use crate::{cache, db, metrics, security, telemetry};
 
 pub fn router(state: AppState) -> Router {
     let uploads_dir = state.config.storage.uploads_dir.clone();
@@ -78,19 +78,57 @@ pub fn router(state: AppState) -> Router {
         )
         .layer(PropagateRequestIdLayer::x_request_id())
         .layer(SetRequestIdLayer::x_request_id(MakeRequestUuid))
-        .layer(
-            CorsLayer::new()
-                .allow_origin(Any)
-                .allow_methods(Any)
-                .allow_headers(Any),
-        )
+        .layer(cors_layer(&state.config.cors.allowed_origins))
         .layer(CompressionLayer::new())
         .layer(TimeoutLayer::with_status_code(
             StatusCode::REQUEST_TIMEOUT,
             Duration::from_secs(10),
         ))
         .layer(DefaultBodyLimit::max(2 * 1024 * 1024))
+        // 安全响应头位于最外层：CORS 预检、404、限流 429 等所有响应都会带上
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            security::headers_middleware,
+        ))
         .with_state(state)
+}
+
+/// 按配置构造 CORS 策略：白名单源 + 明确的方法 / 请求头 / 暴露头，避免 `Any` 的过度放开。
+fn cors_layer(allowed_origins: &[String]) -> CorsLayer {
+    let allow_origin = if allowed_origins.iter().any(|origin| origin.trim() == "*") {
+        AllowOrigin::any()
+    } else {
+        let origins = allowed_origins
+            .iter()
+            .filter_map(|origin| HeaderValue::from_str(origin.trim()).ok())
+            .collect::<Vec<_>>();
+        AllowOrigin::list(origins)
+    };
+
+    CorsLayer::new()
+        .allow_origin(allow_origin)
+        .allow_methods([
+            Method::GET,
+            Method::POST,
+            Method::PUT,
+            Method::PATCH,
+            Method::DELETE,
+            Method::OPTIONS,
+        ])
+        .allow_headers([
+            header::AUTHORIZATION,
+            header::CONTENT_TYPE,
+            HeaderName::from_static("idempotency-key"),
+            HeaderName::from_static("x-request-id"),
+        ])
+        .expose_headers([
+            HeaderName::from_static("x-request-id"),
+            HeaderName::from_static("x-ratelimit-limit"),
+            HeaderName::from_static("x-ratelimit-remaining"),
+            header::RETRY_AFTER,
+            HeaderName::from_static("idempotent-replayed"),
+        ])
+        .max_age(Duration::from_secs(600))
 }
 
 /// 为每个请求创建 tracing span：解析入站 W3C `traceparent`，并把 OTel trace_id 记录为 span 字段，

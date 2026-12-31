@@ -95,16 +95,17 @@ async fn auth_routes_are_rate_limited_by_client_ip(pool: PgPool) {
     let ip1 = unique_ip();
     let ip2 = unique_ip();
 
+    // 用 /auth/refresh 测试认证路由限流：不触发 Argon2（登录失败现在会做占位校验，debug 构建下耗时较长且受机器影响）
     let login = |ip: String| {
         let state = state.clone();
         async move {
             let request = Request::builder()
                 .method(Method::POST)
-                .uri("/api/v1/auth/login")
+                .uri("/api/v1/auth/refresh")
                 .header(header::CONTENT_TYPE, "application/json")
                 .header("x-forwarded-for", ip)
                 .body(Body::from(
-                    json!({ "identifier": "nobody", "password": "wrongpassword" }).to_string(),
+                    json!({ "refresh_token": "invalid-refresh-token" }).to_string(),
                 ))
                 .unwrap();
             let response = send(&state, request).await;

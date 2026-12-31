@@ -15,6 +15,7 @@ pub struct AppConfig {
     pub storage: StorageSection,
     pub rate_limit: RateLimitSection,
     pub jobs: JobsSection,
+    pub cors: CorsSection,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -71,6 +72,12 @@ pub struct JobsSection {
     pub overdue_scan_interval_secs: u64,
     pub reservation_sweep_interval_secs: u64,
     pub stats_rollup_interval_secs: u64,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct CorsSection {
+    /// 允许跨域的前端源列表；包含 `"*"` 表示任意源（仅限开发环境）
+    pub allowed_origins: Vec<String>,
 }
 
 impl AppConfig {
@@ -139,6 +146,23 @@ impl AppConfig {
         {
             return Err(ConfigError::Message("jobs 的定时间隔必须大于 0".into()));
         }
+        if self.cors.allowed_origins.is_empty()
+            || self.cors.allowed_origins.iter().any(|origin| origin.trim().is_empty())
+        {
+            return Err(ConfigError::Message("cors.allowed_origins 不能为空".into()));
+        }
+        if self.is_production() {
+            if self.auth.jwt_secret == "dev-only-secret-change-me-in-production-0123456789" {
+                return Err(ConfigError::Message(
+                    "生产环境禁止使用默认开发 JWT 密钥，请通过环境变量或 prod.toml 配置独立密钥".into(),
+                ));
+            }
+            if self.cors.allowed_origins.iter().any(|origin| origin.trim() == "*") {
+                return Err(ConfigError::Message(
+                    "生产环境禁止 cors.allowed_origins 使用通配符 *".into(),
+                ));
+            }
+        }
         Ok(())
     }
 }
@@ -162,6 +186,7 @@ mod tests {
         assert_eq!(cfg.rate_limit.api_limit, 120);
         assert!(cfg.jobs.enabled);
         assert_eq!(cfg.jobs.overdue_scan_interval_secs, 60);
+        assert!(cfg.cors.allowed_origins.contains(&"http://localhost:3000".to_owned()));
         assert!(!cfg.is_production());
     }
 
@@ -176,5 +201,26 @@ mod tests {
         cfg.auth.jwt_secret = "too-short".into();
         let err = cfg.validate().unwrap_err();
         assert!(err.to_string().contains("jwt_secret"));
+    }
+
+    #[test]
+    fn production_rejects_default_secret_and_wildcard_cors() {
+        let mut cfg: AppConfig = RawConfig::builder()
+            .add_source(File::from(PathBuf::from(config_dir()).join("default.toml")))
+            .build()
+            .unwrap()
+            .try_deserialize()
+            .unwrap();
+        cfg.app.env = "prod".into();
+        let err = cfg.validate().unwrap_err();
+        assert!(err.to_string().contains("默认开发 JWT 密钥"));
+
+        cfg.auth.jwt_secret = "a-very-strong-production-secret-0123456789".into();
+        cfg.cors.allowed_origins = vec!["*".into()];
+        let err = cfg.validate().unwrap_err();
+        assert!(err.to_string().contains("通配符"));
+
+        cfg.cors.allowed_origins = vec!["https://bookhub.example.com".into()];
+        assert!(cfg.validate().is_ok());
     }
 }

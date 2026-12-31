@@ -1,5 +1,7 @@
 //! 用户业务规则：注册、凭据校验、令牌签发 / 刷新 / 注销。
 
+use std::sync::OnceLock;
+
 use argon2::Argon2;
 use argon2::password_hash::phc::PasswordHash;
 use argon2::password_hash::{PasswordHasher, PasswordVerifier};
@@ -43,9 +45,11 @@ pub async fn authenticate(pool: &PgPool, payload: LoginRequest) -> Result<User, 
     payload.validate()?;
     let identifier = payload.identifier.trim().to_lowercase();
 
-    let user = repo::find_by_username_or_email(pool, &identifier)
-        .await?
-        .ok_or_else(invalid_credentials)?;
+    let Some(user) = repo::find_by_username_or_email(pool, &identifier).await? else {
+        // 用户不存在时也执行一次 Argon2 校验，使响应耗时与“密码错误”路径接近，防止计时侧信道枚举用户名
+        verify_password(payload.password, dummy_password_hash().to_owned()).await?;
+        return Err(invalid_credentials());
+    };
 
     if user.status != "active" {
         return Err(AppError::forbidden("USER_DISABLED", "账号已被禁用"));
@@ -110,6 +114,17 @@ async fn issue_tokens(state: &AppState, user: &User) -> Result<TokenResponse, Ap
 
 fn invalid_credentials() -> AppError {
     AppError::unauthorized("INVALID_CREDENTIALS", "用户名/邮箱或密码错误")
+}
+
+/// 用于计时均衡的占位 Argon2 哈希：进程内首次需要时生成一次，格式与真实用户密码哈希一致。
+fn dummy_password_hash() -> &'static str {
+    static DUMMY_HASH: OnceLock<String> = OnceLock::new();
+    DUMMY_HASH.get_or_init(|| {
+        Argon2::default()
+            .hash_password(b"timing-equalization-dummy-password")
+            .expect("生成占位密码哈希失败")
+            .to_string()
+    })
 }
 
 /// Argon2 是 CPU/内存密集操作，必须放进 `spawn_blocking`，避免阻塞 Tokio 工作线程。

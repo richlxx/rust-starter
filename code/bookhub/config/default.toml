@@ -37,6 +37,10 @@ auth_window_secs = 60
 api_limit = 120
 api_window_secs = 60
 
+[cors]
+# 允许跨域的前端源（精确匹配 scheme://host[:port]）；"*" 仅建议本地开发使用，生产环境会被 validate 拒绝
+allowed_origins = ["http://localhost:3000", "http://localhost:5173"]
+
 [jobs]
 # 后台定时任务：逾期扫描、预约过期清理、每日统计聚合（多实例下用 PostgreSQL 咨询锁保证同一时刻只跑一份）
 enabled = true
