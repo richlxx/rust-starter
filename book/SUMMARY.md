@@ -25,3 +25,4 @@
 - [第 13 章 用户模块：注册、登录与密码安全](./ch13-users-module.md)
 - [第 14 章 JWT 认证与 Refresh Token](./ch14-jwt-auth.md)
 - [第 15 章 图书与目录管理](./ch15-books-catalog.md)
+- [第 16 章 借阅核心：事务与并发控制](./ch16-loans-transactions.md)
