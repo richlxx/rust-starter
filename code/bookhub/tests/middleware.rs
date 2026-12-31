@@ -1,11 +1,14 @@
+mod common;
+
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use bookhub::build_router;
+use common::test_state;
 use tower::ServiceExt;
 
 #[tokio::test]
 async fn response_includes_generated_request_id() {
-    let response = build_router()
+    let response = build_router(test_state())
         .oneshot(Request::builder().uri("/health/live").body(Body::empty()).unwrap())
         .await
         .unwrap();
@@ -16,7 +19,7 @@ async fn response_includes_generated_request_id() {
 
 #[tokio::test]
 async fn incoming_request_id_is_propagated() {
-    let response = build_router()
+    let response = build_router(test_state())
         .oneshot(
             Request::builder()
                 .uri("/health/live")

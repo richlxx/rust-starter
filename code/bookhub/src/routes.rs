@@ -2,18 +2,19 @@
 
 use std::time::Duration;
 
-use axum::Json;
-use axum::Router;
-use axum::extract::DefaultBodyLimit;
+use axum::extract::{DefaultBodyLimit, State};
 use axum::http::StatusCode;
 use axum::routing::get;
+use axum::{Json, Router};
 use tower_http::compression::CompressionLayer;
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::TraceLayer;
 
-pub fn router() -> Router {
+use crate::state::AppState;
+
+pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/health/live", get(live))
         // Router::layer 后添加的层位于更外层（先接触请求）：
@@ -33,13 +34,15 @@ pub fn router() -> Router {
             Duration::from_secs(10),
         ))
         .layer(DefaultBodyLimit::max(1024 * 1024))
+        .with_state(state)
 }
 
 /// 存活探针：进程还在运行就返回 200。
-async fn live() -> Json<serde_json::Value> {
+async fn live(State(state): State<AppState>) -> Json<serde_json::Value> {
     Json(serde_json::json!({
         "status": "ok",
         "service": "bookhub",
         "version": env!("CARGO_PKG_VERSION"),
+        "env": state.config.app.env,
     }))
 }

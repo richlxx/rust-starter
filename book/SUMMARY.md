@@ -17,3 +17,7 @@
 - [第 8 章 路由、提取器与响应](./ch08-routing-extractors-responses.md)
 - [第 9 章 异步 Rust 与 Tokio 实战](./ch09-async-rust-tokio.md)
 - [第 10 章 Tower 与中间件](./ch10-tower-middleware.md)
+
+# 第三部分 工程奠基与核心业务
+
+- [第 11 章 配置、日志与项目架构](./ch11-config-logging-architecture.md)

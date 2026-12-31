@@ -1,23 +1,29 @@
-use bookhub::build_router;
+use bookhub::config::AppConfig;
+use bookhub::state::AppState;
+use bookhub::{build_router, telemetry};
 use tokio::signal;
-use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
 async fn main() {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "bookhub=debug,tower_http=debug".into()),
-        )
-        .init();
+    telemetry::init_telemetry();
 
-    let addr = "127.0.0.1:3000";
-    let listener = tokio::net::TcpListener::bind(addr)
+    let config = match AppConfig::load() {
+        Ok(config) => config,
+        Err(err) => {
+            eprintln!("加载配置失败：{err}");
+            std::process::exit(1);
+        }
+    };
+    let addr = config.addr();
+    let env = config.app.env.clone();
+    let state = AppState::new(config);
+
+    let listener = tokio::net::TcpListener::bind(&addr)
         .await
         .unwrap_or_else(|e| panic!("无法监听 {addr}: {e}"));
-    tracing::info!(%addr, "BookHub 已启动：http://{addr}/health/live");
+    tracing::info!(%addr, %env, "BookHub 已启动：http://{addr}/health/live");
 
-    axum::serve(listener, build_router())
+    axum::serve(listener, build_router(state))
         .with_graceful_shutdown(shutdown_signal())
         .await
         .expect("服务器异常退出");

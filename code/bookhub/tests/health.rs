@@ -1,11 +1,14 @@
+mod common;
+
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use bookhub::build_router;
+use common::test_state;
 use tower::ServiceExt;
 
 #[tokio::test]
 async fn live_health_check_returns_ok() {
-    let response = build_router()
+    let response = build_router(test_state())
         .oneshot(Request::builder().uri("/health/live").body(Body::empty()).unwrap())
         .await
         .unwrap();
@@ -14,4 +17,5 @@ async fn live_health_check_returns_ok() {
     let json: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
     assert_eq!(json["status"], "ok");
     assert_eq!(json["service"], "bookhub");
+    assert_eq!(json["env"], "dev");
 }
