@@ -1,0 +1,12 @@
+# Docker 构建上下文排除项（上下文为 code/）
+target/
+.git/
+.gitignore
+book/
+**/*.md
+bookhub/.env
+bookhub/tests/
+bookhub/benches/
+bookhub/deploy/
+bookhub/docker-compose.yml
+**/proptest-regressions/

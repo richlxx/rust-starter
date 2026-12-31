@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: bookhub
+  labels:
+    app.kubernetes.io/name: bookhub
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: bookhub
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

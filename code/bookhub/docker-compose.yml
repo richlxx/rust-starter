@@ -1,4 +1,32 @@
 services:
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: bookhub:local
+    environment:
+      BOOKHUB_ENV: prod
+      # 仅本地 Compose 演示值；生产必须通过 Secret 注入独立强随机密钥
+      BOOKHUB__AUTH__JWT_SECRET: ${BOOKHUB_JWT_SECRET:-local-compose-secret-change-me-0123456789abcdef}
+      LOG_FORMAT: json
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+      RUST_LOG: bookhub=info,tower_http=info
+    ports:
+      - "3000:3000"
+    volumes:
+      - bookhub_uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/health/live"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
   postgres:
     image: postgres:17-alpine
     environment:
@@ -40,8 +68,6 @@ services:
       - ./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
       - "9090:9090"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
 
   grafana:
     image: grafana/grafana:11.4.0
@@ -58,3 +84,4 @@ services:
 
 volumes:
   bookhub_pgdata:
+  bookhub_uploads:

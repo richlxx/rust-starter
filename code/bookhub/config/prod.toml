@@ -1,0 +1,23 @@
+# 生产/容器环境配置（由 BOOKHUB_ENV=prod 触发加载，覆盖 default.toml 中同名项）
+# 敏感信息（如 auth.jwt_secret）不写入本文件，通过环境变量/Secret 注入：
+#   BOOKHUB__AUTH__JWT_SECRET=...
+# 若未注入，validate() 会因检测到默认开发密钥而拒绝启动（fail fast）。
+
+[app]
+host = "0.0.0.0"
+port = 3000
+env = "prod"
+
+[database]
+url = "postgres://bookhub:bookhub@postgres:5432/bookhub"
+max_connections = 20
+
+[redis]
+url = "redis://redis:6379"
+
+[cors]
+# 生产前端域名；本地 Compose 演示额外保留 5173，按实际环境覆盖
+allowed_origins = ["https://bookhub.example.com", "http://localhost:5173"]
+
+[storage]
+uploads_dir = "/app/uploads"

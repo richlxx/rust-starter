@@ -25,7 +25,7 @@ rust-starter/
 | 三 | ch11 ~ ch17 | 工程奠基与核心业务 | ✅ 已完成 |
 | 四 | ch18 ~ ch23 | 生产级能力 | ✅ 已完成 |
 | 五 | ch24 ~ ch26 | 质量、性能与安全 | ✅ 已完成 |
-| 六 | ch27 ~ ch29 | 交付、运维与架构演进 | ⏳ 待开始 |
+| 六 | ch27 ~ ch29 | 交付、运维与架构演进 | 🚧 进行中（ch27 已完成） |
 | 附录 | A ~ G | 环境 / 依赖 / 数据库 / API / FAQ / 术语 / 语言对照 | ⏳ 待开始 |
 
 ## 章节与 Git tag 对照
@@ -60,6 +60,7 @@ rust-starter/
 | `ch24` | 第 24 章 质量保障：测试策略与工程实践 | bookhub `tests/property.rs`、`tests/errors.rs`、`compute_fine` 修复、nextest 配置 |
 | `ch25` | 第 25 章 性能优化：基准、SQL 与压测 | bookhub `benches/hot_paths.rs`、迁移 `0003` 索引、release profile |
 | `ch26` | 第 26 章 安全加固：OWASP API Security 实战 | bookhub `security.rs`、CORS 白名单、登录计时均衡、`deny.toml`、`tests/security.rs` |
+| `ch27` | 第 27 章 容器化与部署 | `code/Dockerfile`、`prod.toml`、完整 Compose、`deploy/k8s/*` |
 
 后续章节的 tag 将随仓库提交持续补充。
 

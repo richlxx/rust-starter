@@ -1,0 +1,92 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: bookhub
+  labels:
+    app.kubernetes.io/name: bookhub
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: bookhub
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: bookhub
+    spec:
+      # 镜像中的 bookhub 用户 uid=10001；只读根文件系统 + 可写上传卷
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+      containers:
+        - name: bookhub
+          image: ghcr.io/example/bookhub:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: BOOKHUB_ENV
+              value: prod
+            - name: LOG_FORMAT
+              value: json
+            - name: RUST_LOG
+              value: bookhub=info,tower_http=info
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: http://jaeger-collector:4318
+            - name: BOOKHUB__DATABASE__URL
+              valueFrom:
+                secretKeyRef:
+                  name: bookhub-secrets
+                  key: database-url
+            - name: BOOKHUB__REDIS__URL
+              value: redis://redis:6379
+            - name: BOOKHUB__AUTH__JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: bookhub-secrets
+                  key: jwt-secret
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 250m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 512Mi
+          startupProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: http
+            periodSeconds: 5
+            failureThreshold: 2
+          volumeMounts:
+            - name: uploads
+              mountPath: /app/uploads
+      volumes:
+        - name: uploads
+          emptyDir: {}

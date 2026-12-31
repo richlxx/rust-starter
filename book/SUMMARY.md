@@ -42,3 +42,7 @@
 - [第 24 章 质量保障：测试策略与工程实践](./ch24-testing.md)
 - [第 25 章 性能优化：基准、SQL 与压测](./ch25-performance.md)
 - [第 26 章 安全加固：OWASP API Security 实战](./ch26-security.md)
+
+# 第六部分 交付、运维与架构演进
+
+- [第 27 章 容器化与部署](./ch27-containerization-deployment.md)
