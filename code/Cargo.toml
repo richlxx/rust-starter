@@ -9,6 +9,7 @@ members = [
     "snippets/ch06-concurrency",
     "snippets/ch07-hello",
     "snippets/ch08-extractors",
+    "snippets/ch09-async",
     "bookhub",
 ]
 
