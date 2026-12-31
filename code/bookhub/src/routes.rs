@@ -6,17 +6,20 @@ use axum::extract::{DefaultBodyLimit, State};
 use axum::http::StatusCode;
 use axum::routing::get;
 use axum::{Json, Router};
+use serde_json::json;
 use tower_http::compression::CompressionLayer;
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::TraceLayer;
 
+use crate::db;
 use crate::state::AppState;
 
 pub fn router(state: AppState) -> Router {
     Router::new()
         .route("/health/live", get(live))
+        .route("/health/ready", get(ready))
         // Router::layer 后添加的层位于更外层（先接触请求）：
         // 请求顺序：BodyLimit → Timeout → Compression → CORS → SetRequestId → PropagateRequestId → Trace → handler
         .layer(TraceLayer::new_for_http())
@@ -37,12 +40,24 @@ pub fn router(state: AppState) -> Router {
         .with_state(state)
 }
 
-/// 存活探针：进程还在运行就返回 200。
+/// 存活探针：进程还在运行就返回 200（不检查外部依赖）。
 async fn live(State(state): State<AppState>) -> Json<serde_json::Value> {
-    Json(serde_json::json!({
+    Json(json!({
         "status": "ok",
         "service": "bookhub",
         "version": env!("CARGO_PKG_VERSION"),
         "env": state.config.app.env,
     }))
+}
+
+/// 就绪探针：检查数据库连通性。失败返回 503，负载均衡应停止向该实例转发流量。
+async fn ready(State(state): State<AppState>) -> (StatusCode, Json<serde_json::Value>) {
+    let db_ok = tokio::time::timeout(Duration::from_secs(2), db::ping(&state.db)).await;
+    match db_ok {
+        Ok(Ok(())) => (StatusCode::OK, Json(json!({ "status": "ok", "checks": { "database": "ok" } }))),
+        _ => (
+            StatusCode::SERVICE_UNAVAILABLE,
+            Json(json!({ "status": "unavailable", "checks": { "database": "error" } })),
+        ),
+    }
 }

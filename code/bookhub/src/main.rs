@@ -1,4 +1,5 @@
 use bookhub::config::AppConfig;
+use bookhub::db;
 use bookhub::state::AppState;
 use bookhub::{build_router, telemetry};
 use tokio::signal;
@@ -16,8 +17,25 @@ async fn main() {
     };
     let addr = config.addr();
     let env = config.app.env.clone();
-    let state = AppState::new(config);
 
+    let pool = match db::connect(&config.database) {
+        Ok(pool) => pool,
+        Err(err) => {
+            eprintln!("数据库配置无效：{err}");
+            std::process::exit(1);
+        }
+    };
+    if let Err(err) = db::ping(&pool).await {
+        eprintln!("无法连接数据库：{err}");
+        std::process::exit(1);
+    }
+    if let Err(err) = db::migrate(&pool).await {
+        eprintln!("数据库迁移失败：{err}");
+        std::process::exit(1);
+    }
+    tracing::info!("数据库连接就绪，迁移已应用");
+
+    let state = AppState::new(config, pool);
     let listener = tokio::net::TcpListener::bind(&addr)
         .await
         .unwrap_or_else(|e| panic!("无法监听 {addr}: {e}"));

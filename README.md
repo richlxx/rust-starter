@@ -44,6 +44,8 @@ rust-starter/
 | `ch08` | 第 8 章 路由、提取器与响应 | `code/snippets/ch08-extractors`、`code/bookhub`（骨架） |
 | `ch09` | 第 9 章 异步 Rust 与 Tokio 实战 | `code/snippets/ch09-async`、bookhub 优雅关闭 |
 | `ch10` | 第 10 章 Tower 与中间件 | `code/snippets/ch10-layers`、bookhub 中间件栈 |
+| `ch11` | 第 11 章 配置、日志与项目架构 | bookhub `config`/`error`/`telemetry`/`state` |
+| `ch12` | 第 12 章 SQLx 与数据库基础 | bookhub `db` 模块、迁移、`/health/ready` |
 
 后续章节的 tag 将随仓库提交持续补充。
 
@@ -65,7 +67,16 @@ cargo run -p ch01-hello -- Rust
 cargo run -p ch02-ownership
 ```
 
-第 8 章起还需要 Docker（PostgreSQL、Redis 等基础设施），届时见 `code/bookhub/README.md`。
+第 12 章起需要 PostgreSQL（后续章节还需要 Redis）：
+
+```bash
+cd code/bookhub
+docker compose up -d postgres
+cp .env.example .env          # 提供 DATABASE_URL 等本地变量
+cd ..
+cargo run -p bookhub          # 启动时自动执行迁移
+cargo test -p bookhub         # 需要 DATABASE_URL（.env 中已给出）
+```
 
 ## 本地构建书稿（可选）
 

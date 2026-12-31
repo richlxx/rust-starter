@@ -21,3 +21,4 @@
 # 第三部分 工程奠基与核心业务
 
 - [第 11 章 配置、日志与项目架构](./ch11-config-logging-architecture.md)
+- [第 12 章 SQLx 与数据库基础](./ch12-sqlx-database.md)
