@@ -1,0 +1,9 @@
+[package]
+name = "ch06-concurrency"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+description = "第 6 章：模块、并发与异步入门"
+
+[dependencies]
+tokio.workspace = true
