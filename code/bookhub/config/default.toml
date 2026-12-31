@@ -28,3 +28,11 @@ reservation_hold_days = 3
 
 [storage]
 uploads_dir = "uploads"
+
+[rate_limit]
+# 认证接口按客户端 IP 限流：auth_limit 次 / auth_window_secs 秒（登录、注册、刷新等）
+auth_limit = 10
+auth_window_secs = 60
+# 业务接口按登录用户（未登录则按 IP）限流：api_limit 次 / api_window_secs 秒
+api_limit = 120
+api_window_secs = 60

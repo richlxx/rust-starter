@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use axum::extract::{DefaultBodyLimit, State};
 use axum::http::StatusCode;
+use axum::middleware;
 use axum::routing::get;
 use axum::{Json, Router};
 use serde_json::json;
@@ -14,20 +15,35 @@ use tower_http::services::ServeDir;
 use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::TraceLayer;
 
+use crate::modules::audit::middleware::audit_middleware;
+use crate::rate_limit;
 use crate::state::AppState;
 use crate::{cache, db};
 
 pub fn router(state: AppState) -> Router {
     let uploads_dir = state.config.storage.uploads_dir.clone();
-    let api_v1 = Router::new()
-        .merge(crate::modules::users::routes::router())
+
+    // 认证接口：按客户端 IP 更严格限流
+    let auth_routes = crate::modules::users::routes::auth_router()
+        .route_layer(middleware::from_fn_with_state(state.clone(), rate_limit::auth_rate_limit));
+
+    // 业务接口：按登录用户（未登录回退 IP）限流
+    let business_routes = Router::new()
+        .merge(crate::modules::users::routes::me_router())
         .merge(crate::modules::authors::routes::router())
         .merge(crate::modules::categories::routes::router())
         .merge(crate::modules::books::routes::router())
         .merge(crate::modules::copies::routes::router())
         .merge(crate::modules::loans::routes::router())
         .merge(crate::modules::reviews::routes::router())
-        .merge(crate::modules::reservations::routes::router());
+        .merge(crate::modules::reservations::routes::router())
+        .merge(crate::modules::audit::routes::router())
+        .route_layer(middleware::from_fn_with_state(state.clone(), rate_limit::api_rate_limit));
+
+    // 审计中间件位于最外层：只记录最终成功的写请求（被限流的 429 不会入库）
+    let api_v1 = auth_routes
+        .merge(business_routes)
+        .route_layer(middleware::from_fn_with_state(state.clone(), audit_middleware));
 
     Router::new()
         .route("/health/live", get(live))

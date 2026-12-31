@@ -31,3 +31,4 @@
 # 第四部分 生产级能力
 
 - [第 18 章 Redis 缓存实战：详情、热榜与三大经典问题](./ch18-redis-caching.md)
+- [第 19 章 中间件实战：Redis 限流与操作审计](./ch19-middleware-rate-limit-audit.md)

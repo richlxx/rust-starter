@@ -13,6 +13,7 @@ pub struct AppConfig {
     pub auth: AuthSection,
     pub loan: LoanSection,
     pub storage: StorageSection,
+    pub rate_limit: RateLimitSection,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -53,6 +54,14 @@ pub struct LoanSection {
 pub struct StorageSection {
     /// 封面上传目录（相对工作目录）
     pub uploads_dir: String,
+}
+
+#[derive(Debug, Clone, Deserialize)]
+pub struct RateLimitSection {
+    pub auth_limit: u32,
+    pub auth_window_secs: u64,
+    pub api_limit: u32,
+    pub api_window_secs: u64,
 }
 
 impl AppConfig {
@@ -108,6 +117,13 @@ impl AppConfig {
         if self.loan.daily_fine_cents < 0 || self.loan.reservation_hold_days <= 0 {
             return Err(ConfigError::Message("loan.daily_fine_cents 不能为负，reservation_hold_days 必须大于 0".into()));
         }
+        if self.rate_limit.auth_limit == 0
+            || self.rate_limit.auth_window_secs == 0
+            || self.rate_limit.api_limit == 0
+            || self.rate_limit.api_window_secs == 0
+        {
+            return Err(ConfigError::Message("rate_limit 的阈值与窗口必须大于 0".into()));
+        }
         Ok(())
     }
 }
@@ -127,6 +143,8 @@ mod tests {
         assert_eq!(cfg.app.port, 3000);
         assert_eq!(cfg.addr(), "127.0.0.1:3000");
         assert_eq!(cfg.loan.max_active_loans, 5);
+        assert_eq!(cfg.rate_limit.auth_limit, 10);
+        assert_eq!(cfg.rate_limit.api_limit, 120);
         assert!(!cfg.is_production());
     }
 
