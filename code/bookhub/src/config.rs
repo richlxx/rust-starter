@@ -125,20 +125,28 @@ impl AppConfig {
             return Err(ConfigError::Message("auth 令牌有效期必须为正数".into()));
         }
         if self.database.max_connections == 0 {
-            return Err(ConfigError::Message("database.max_connections 必须大于 0".into()));
+            return Err(ConfigError::Message(
+                "database.max_connections 必须大于 0".into(),
+            ));
         }
         if self.loan.max_active_loans <= 0 || self.loan.loan_days <= 0 {
-            return Err(ConfigError::Message("loan.max_active_loans 与 loan.loan_days 必须大于 0".into()));
+            return Err(ConfigError::Message(
+                "loan.max_active_loans 与 loan.loan_days 必须大于 0".into(),
+            ));
         }
         if self.loan.daily_fine_cents < 0 || self.loan.reservation_hold_days <= 0 {
-            return Err(ConfigError::Message("loan.daily_fine_cents 不能为负，reservation_hold_days 必须大于 0".into()));
+            return Err(ConfigError::Message(
+                "loan.daily_fine_cents 不能为负，reservation_hold_days 必须大于 0".into(),
+            ));
         }
         if self.rate_limit.auth_limit == 0
             || self.rate_limit.auth_window_secs == 0
             || self.rate_limit.api_limit == 0
             || self.rate_limit.api_window_secs == 0
         {
-            return Err(ConfigError::Message("rate_limit 的阈值与窗口必须大于 0".into()));
+            return Err(ConfigError::Message(
+                "rate_limit 的阈值与窗口必须大于 0".into(),
+            ));
         }
         if self.jobs.overdue_scan_interval_secs == 0
             || self.jobs.reservation_sweep_interval_secs == 0
@@ -147,17 +155,27 @@ impl AppConfig {
             return Err(ConfigError::Message("jobs 的定时间隔必须大于 0".into()));
         }
         if self.cors.allowed_origins.is_empty()
-            || self.cors.allowed_origins.iter().any(|origin| origin.trim().is_empty())
+            || self
+                .cors
+                .allowed_origins
+                .iter()
+                .any(|origin| origin.trim().is_empty())
         {
             return Err(ConfigError::Message("cors.allowed_origins 不能为空".into()));
         }
         if self.is_production() {
             if self.auth.jwt_secret == "dev-only-secret-change-me-in-production-0123456789" {
                 return Err(ConfigError::Message(
-                    "生产环境禁止使用默认开发 JWT 密钥，请通过环境变量或 prod.toml 配置独立密钥".into(),
+                    "生产环境禁止使用默认开发 JWT 密钥，请通过环境变量或 prod.toml 配置独立密钥"
+                        .into(),
                 ));
             }
-            if self.cors.allowed_origins.iter().any(|origin| origin.trim() == "*") {
+            if self
+                .cors
+                .allowed_origins
+                .iter()
+                .any(|origin| origin.trim() == "*")
+            {
                 return Err(ConfigError::Message(
                     "生产环境禁止 cors.allowed_origins 使用通配符 *".into(),
                 ));
@@ -186,7 +204,11 @@ mod tests {
         assert_eq!(cfg.rate_limit.api_limit, 120);
         assert!(cfg.jobs.enabled);
         assert_eq!(cfg.jobs.overdue_scan_interval_secs, 60);
-        assert!(cfg.cors.allowed_origins.contains(&"http://localhost:3000".to_owned()));
+        assert!(
+            cfg.cors
+                .allowed_origins
+                .contains(&"http://localhost:3000".to_owned())
+        );
         assert!(!cfg.is_production());
     }
 

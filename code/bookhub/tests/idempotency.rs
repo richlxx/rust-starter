@@ -35,7 +35,9 @@ fn get_request(uri: &str, token: Option<&str>) -> Request<Body> {
 }
 
 async fn json_body(response: Response) -> serde_json::Value {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     serde_json::from_slice(&bytes).unwrap()
 }
 
@@ -48,7 +50,8 @@ async fn register_and_login(state: &AppState, username: &str) -> (String, String
             .uri("/api/v1/auth/register")
             .header(header::CONTENT_TYPE, "application/json")
             .body(Body::from(
-                json!({ "username": username, "email": email, "password": "password123" }).to_string(),
+                json!({ "username": username, "email": email, "password": "password123" })
+                    .to_string(),
             ))
             .unwrap(),
     )
@@ -113,7 +116,9 @@ async fn book_with_copies(
             .uri("/api/v1/authors")
             .header(header::AUTHORIZATION, format!("Bearer {admin}"))
             .header(header::CONTENT_TYPE, "application/json")
-            .body(Body::from(json!({ "name": format!("{title} 作者") }).to_string()))
+            .body(Body::from(
+                json!({ "name": format!("{title} 作者") }).to_string(),
+            ))
             .unwrap(),
     )
     .await;
@@ -146,7 +151,8 @@ async fn book_with_copies(
                 .header(header::AUTHORIZATION, format!("Bearer {admin}"))
                 .header(header::CONTENT_TYPE, "application/json")
                 .body(Body::from(
-                    json!({ "barcode": format!("IDEM-{}-{i}", uuid::Uuid::now_v7().simple()) }).to_string(),
+                    json!({ "barcode": format!("IDEM-{}-{i}", uuid::Uuid::now_v7().simple()) })
+                        .to_string(),
                 ))
                 .unwrap(),
         )
@@ -206,7 +212,14 @@ async fn borrow_with_idempotency_key_replays_same_response(pool: PgPool) {
         .unwrap();
     assert_eq!(loan_count, 1);
 
-    let book = json_body(send(&state, get_request(&format!("/api/v1/books/{book_id}"), None)).await).await;
+    let book = json_body(
+        send(
+            &state,
+            get_request(&format!("/api/v1/books/{book_id}"), None),
+        )
+        .await,
+    )
+    .await;
     assert_eq!(book["available_copies"], 0);
 
     // 审计只记录了首次真实执行的借书（重放被幂等中间件短路，不重复审计）
@@ -231,8 +244,18 @@ async fn same_key_with_different_payload_is_rejected(pool: PgPool) {
     // 同一用户、同一个 key、不同请求体 → 409 IDEMPOTENCY_KEY_REUSED
     let reused = send(&state, borrow_request(&alice, &body_b, "k-reuse")).await;
     assert_eq!(reused.status(), StatusCode::CONFLICT);
-    assert_eq!(json_body(reused).await["error"]["code"], "IDEMPOTENCY_KEY_REUSED");
-    let book = json_body(send(&state, get_request(&format!("/api/v1/books/{book_b}"), None)).await).await;
+    assert_eq!(
+        json_body(reused).await["error"]["code"],
+        "IDEMPOTENCY_KEY_REUSED"
+    );
+    let book = json_body(
+        send(
+            &state,
+            get_request(&format!("/api/v1/books/{book_b}"), None),
+        )
+        .await,
+    )
+    .await;
     assert_eq!(book["available_copies"], 1);
 
     // 幂等 key 按用户隔离：bob 用同样的 key 字符串借另一本书是全新请求
@@ -243,12 +266,18 @@ async fn same_key_with_different_payload_is_rejected(pool: PgPool) {
     // 非法 key：包含空格、超长 → 400
     let bad_key = send(&state, borrow_request(&alice, &body_a, "bad key")).await;
     assert_eq!(bad_key.status(), StatusCode::BAD_REQUEST);
-    assert_eq!(json_body(bad_key).await["error"]["code"], "INVALID_IDEMPOTENCY_KEY");
+    assert_eq!(
+        json_body(bad_key).await["error"]["code"],
+        "INVALID_IDEMPOTENCY_KEY"
+    );
 
     let long_key = "x".repeat(65);
     let too_long = send(&state, borrow_request(&alice, &body_a, &long_key)).await;
     assert_eq!(too_long.status(), StatusCode::BAD_REQUEST);
-    assert_eq!(json_body(too_long).await["error"]["code"], "INVALID_IDEMPOTENCY_KEY");
+    assert_eq!(
+        json_body(too_long).await["error"]["code"],
+        "INVALID_IDEMPOTENCY_KEY"
+    );
 }
 
 #[sqlx::test]
@@ -262,7 +291,10 @@ async fn failed_request_releases_key_for_retry(pool: PgPool) {
     // 没有副本 → 409，占位被释放
     let failed = send(&state, borrow_request(&member, &body, "k-retry")).await;
     assert_eq!(failed.status(), StatusCode::CONFLICT);
-    assert_eq!(json_body(failed).await["error"]["code"], "NO_AVAILABLE_COPY");
+    assert_eq!(
+        json_body(failed).await["error"]["code"],
+        "NO_AVAILABLE_COPY"
+    );
 
     // 管理员补一个副本后，相同 key 重试应当真正执行并成功
     let copy = send(
@@ -298,12 +330,17 @@ async fn processing_key_returns_conflict_until_released(pool: PgPool) {
         "state": { "kind": "processing" },
     })
     .to_string();
-    cache::set_ex(&state.redis, &redis_key, &processing, 30).await.unwrap();
+    cache::set_ex(&state.redis, &redis_key, &processing, 30)
+        .await
+        .unwrap();
 
     let busy = send(&state, borrow_request(&member, &body, "busy-key")).await;
     assert_eq!(busy.status(), StatusCode::CONFLICT);
     assert_eq!(busy.headers()["retry-after"], "1");
-    assert_eq!(json_body(busy).await["error"]["code"], "IDEMPOTENCY_IN_PROGRESS");
+    assert_eq!(
+        json_body(busy).await["error"]["code"],
+        "IDEMPOTENCY_IN_PROGRESS"
+    );
 
     // 占位期间没有产生借阅记录
     let loan_count: i64 = sqlx::query_scalar("SELECT count(*) FROM loans")

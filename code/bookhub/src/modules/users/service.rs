@@ -22,7 +22,10 @@ pub async fn register(pool: &PgPool, payload: RegisterRequest) -> Result<User, A
 
     let username = payload.username.trim().to_lowercase();
     let email = payload.email.trim().to_lowercase();
-    if !username.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+    if !username
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '_')
+    {
         return Err(AppError::bad_request(
             "INVALID_USERNAME",
             "用户名只能包含字母、数字和下划线",
@@ -37,7 +40,9 @@ pub async fn register(pool: &PgPool, payload: RegisterRequest) -> Result<User, A
         password_hash: &password_hash,
         role: "member",
     };
-    repo::insert(pool, new_user).await.map_err(map_register_error)
+    repo::insert(pool, new_user)
+        .await
+        .map_err(map_register_error)
 }
 
 /// 校验用户名/邮箱 + 密码。失败统一返回 `INVALID_CREDENTIALS`，不区分“用户不存在”与“密码错误”。
@@ -145,7 +150,9 @@ pub async fn verify_password(password: String, password_hash: String) -> Result<
         let Ok(parsed) = PasswordHash::new(&password_hash) else {
             return false;
         };
-        Argon2::default().verify_password(password.as_bytes(), &parsed).is_ok()
+        Argon2::default()
+            .verify_password(password.as_bytes(), &parsed)
+            .is_ok()
     })
     .await
     .map_err(|err| AppError::Internal(anyhow::anyhow!("密码校验任务异常: {err}")))
@@ -157,9 +164,7 @@ fn map_register_error(err: sqlx::Error) -> AppError {
         && db_err.code().as_deref() == Some("23505")
     {
         return match db_err.constraint() {
-            Some("users_username_key") => {
-                AppError::conflict("USERNAME_TAKEN", "用户名已被占用")
-            }
+            Some("users_username_key") => AppError::conflict("USERNAME_TAKEN", "用户名已被占用"),
             Some("users_email_key") => AppError::conflict("EMAIL_TAKEN", "邮箱已被注册"),
             _ => AppError::Database(err),
         };

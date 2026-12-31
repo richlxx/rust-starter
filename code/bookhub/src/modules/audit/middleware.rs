@@ -4,8 +4,8 @@
 //! 以及 `detail`（方法、完整路径、状态码、request_id）。不记录请求体，避免密码等敏感信息入库。
 
 use axum::extract::{OriginalUri, Request, State};
-use axum::http::header::AUTHORIZATION;
 use axum::http::Method;
+use axum::http::header::AUTHORIZATION;
 use axum::middleware::Next;
 use axum::response::Response;
 use serde_json::json;
@@ -23,7 +23,10 @@ pub async fn audit_middleware(
     next: Next,
 ) -> Response {
     let method = request.method().clone();
-    if !matches!(method, Method::POST | Method::PUT | Method::PATCH | Method::DELETE) {
+    if !matches!(
+        method,
+        Method::POST | Method::PUT | Method::PATCH | Method::DELETE
+    ) {
         return next.run(request).await;
     }
 
@@ -81,13 +84,15 @@ async fn resolve_actor(state: &AppState, auth_header: Option<&str>) -> (Option<U
     let Ok(claims) = jwt::decode_access_token(&state.config.auth, token) else {
         return (None, "anonymous".to_owned());
     };
-    let username: Option<String> =
-        sqlx::query_scalar("SELECT username FROM users WHERE id = $1")
-            .bind(claims.sub)
-            .fetch_optional(&state.db)
-            .await
-            .unwrap_or(None);
-    (Some(claims.sub), username.unwrap_or_else(|| "unknown".to_owned()))
+    let username: Option<String> = sqlx::query_scalar("SELECT username FROM users WHERE id = $1")
+        .bind(claims.sub)
+        .fetch_optional(&state.db)
+        .await
+        .unwrap_or(None);
+    (
+        Some(claims.sub),
+        username.unwrap_or_else(|| "unknown".to_owned()),
+    )
 }
 
 /// 从完整路径提取资源类型与资源 id：

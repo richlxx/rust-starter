@@ -13,11 +13,20 @@ async fn main() {
     );
     println!("三个 50ms sleep 并发执行总耗时约 {:?}", start.elapsed());
 
-    println!("blocking hash = {:#x}", hash_in_blocking("bookhub".to_string()).await);
+    println!(
+        "blocking hash = {:#x}",
+        hash_in_blocking("bookhub".to_string()).await
+    );
 
     let slow = tokio::time::sleep(Duration::from_millis(50));
-    println!("timeout(10ms, 50ms sleep) = {:?}", with_timeout(Duration::from_millis(10), slow).await);
+    println!(
+        "timeout(10ms, 50ms sleep) = {:?}",
+        with_timeout(Duration::from_millis(10), slow).await
+    );
 
     println!("first_ready = {}", first_ready().await);
-    println!("squares = {:?}", parallel_squares(&[1, 2, 3, 4, 5], 2).await);
+    println!(
+        "squares = {:?}",
+        parallel_squares(&[1, 2, 3, 4, 5], 2).await
+    );
 }

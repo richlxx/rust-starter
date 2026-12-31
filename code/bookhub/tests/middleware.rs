@@ -9,11 +9,19 @@ use tower::ServiceExt;
 #[tokio::test]
 async fn response_includes_generated_request_id() {
     let response = build_router(test_state().await)
-        .oneshot(Request::builder().uri("/health/live").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri("/health/live")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
-    let request_id = response.headers().get("x-request-id").expect("缺少 x-request-id 响应头");
+    let request_id = response
+        .headers()
+        .get("x-request-id")
+        .expect("缺少 x-request-id 响应头");
     assert_eq!(request_id.to_str().unwrap().len(), 36); // UUID 格式
 }
 

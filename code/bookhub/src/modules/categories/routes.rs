@@ -10,6 +10,8 @@ pub fn router() -> Router<AppState> {
         .route("/categories", get(handler::list).post(handler::create))
         .route(
             "/categories/{id}",
-            get(handler::get).put(handler::update).delete(handler::delete),
+            get(handler::get)
+                .put(handler::update)
+                .delete(handler::delete),
         )
 }

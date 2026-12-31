@@ -46,3 +46,4 @@
 # 第六部分 交付、运维与架构演进
 
 - [第 27 章 容器化与部署](./ch27-containerization-deployment.md)
+- [第 28 章 CI/CD：自动化质量门禁与交付流水线](./ch28-ci-cd.md)

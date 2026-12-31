@@ -11,5 +11,8 @@ pub fn router() -> Router<AppState> {
             "/books/{book_id}/reviews",
             get(handler::list_by_book).post(handler::create),
         )
-        .route("/reviews/{id}", put(handler::update).delete(handler::delete))
+        .route(
+            "/reviews/{id}",
+            put(handler::update).delete(handler::delete),
+        )
 }

@@ -20,7 +20,9 @@ async fn send(state: &AppState, method: Method, uri: &str, body: serde_json::Val
 }
 
 async fn json_body(response: Response) -> serde_json::Value {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     serde_json::from_slice(&bytes).unwrap()
 }
 
@@ -45,14 +47,18 @@ async fn register_creates_user_and_hashes_password(pool: PgPool) {
     assert_eq!(body["email"], "alice@example.com");
     assert_eq!(body["role"], "member");
     assert_eq!(body["status"], "active");
-    assert!(body.get("password_hash").is_none(), "响应绝不能包含密码哈希");
+    assert!(
+        body.get("password_hash").is_none(),
+        "响应绝不能包含密码哈希"
+    );
     assert!(body.get("password").is_none());
 
     // 数据库中保存的是 Argon2 PHC 字符串，而不是明文
-    let stored: String = sqlx::query_scalar("SELECT password_hash FROM users WHERE username = 'alice'")
-        .fetch_one(&pool)
-        .await
-        .unwrap();
+    let stored: String =
+        sqlx::query_scalar("SELECT password_hash FROM users WHERE username = 'alice'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
     assert!(stored.starts_with("$argon2id$"), "实际存储: {stored}");
     assert!(!stored.contains("correct horse battery"));
 }
@@ -77,7 +83,10 @@ async fn register_rejects_duplicate_username_or_email(pool: PgPool) {
     )
     .await;
     assert_eq!(dup_username.status(), StatusCode::CONFLICT);
-    assert_eq!(json_body(dup_username).await["error"]["code"], "USERNAME_TAKEN");
+    assert_eq!(
+        json_body(dup_username).await["error"]["code"],
+        "USERNAME_TAKEN"
+    );
 
     let dup_email = send(
         &state,
@@ -119,7 +128,10 @@ async fn register_rejects_invalid_username_characters(pool: PgPool) {
     )
     .await;
     assert_eq!(response.status(), StatusCode::BAD_REQUEST);
-    assert_eq!(json_body(response).await["error"]["code"], "INVALID_USERNAME");
+    assert_eq!(
+        json_body(response).await["error"]["code"],
+        "INVALID_USERNAME"
+    );
 }
 
 #[sqlx::test]
@@ -178,7 +190,10 @@ async fn login_fails_with_same_error_for_unknown_user_or_wrong_password(pool: Pg
     )
     .await;
     assert_eq!(wrong_password.status(), StatusCode::UNAUTHORIZED);
-    assert_eq!(json_body(wrong_password).await["error"]["code"], "INVALID_CREDENTIALS");
+    assert_eq!(
+        json_body(wrong_password).await["error"]["code"],
+        "INVALID_CREDENTIALS"
+    );
 
     let unknown_user = send(
         &state,
@@ -188,7 +203,10 @@ async fn login_fails_with_same_error_for_unknown_user_or_wrong_password(pool: Pg
     )
     .await;
     assert_eq!(unknown_user.status(), StatusCode::UNAUTHORIZED);
-    assert_eq!(json_body(unknown_user).await["error"]["code"], "INVALID_CREDENTIALS");
+    assert_eq!(
+        json_body(unknown_user).await["error"]["code"],
+        "INVALID_CREDENTIALS"
+    );
 }
 
 #[sqlx::test]

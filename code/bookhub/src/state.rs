@@ -18,6 +18,10 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(config: AppConfig, db: PgPool, redis: ConnectionManager) -> Self {
-        Self { config: Arc::new(config), db, redis }
+        Self {
+            config: Arc::new(config),
+            db,
+            redis,
+        }
     }
 }

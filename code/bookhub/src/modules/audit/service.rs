@@ -15,7 +15,11 @@ pub async fn list(
     state: &AppState,
     query: &AuditLogQuery,
 ) -> Result<PageResponse<AuditLogResponse>, AppError> {
-    let action = query.action.as_deref().map(str::trim).filter(|s| !s.is_empty());
+    let action = query
+        .action
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty());
     let resource_type = query
         .resource_type
         .as_deref()

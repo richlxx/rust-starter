@@ -22,11 +22,17 @@ LEFT JOIN categories c ON c.id = b.category_id";
 
 fn push_filters(qb: &mut QueryBuilder<Postgres>, query: &BookListQuery) {
     qb.push(" WHERE 1 = 1");
-    if let Some(keyword) = query.keyword.as_deref().map(str::trim).filter(|k| !k.is_empty()) {
+    if let Some(keyword) = query
+        .keyword
+        .as_deref()
+        .map(str::trim)
+        .filter(|k| !k.is_empty())
+    {
         let pattern = format!("%{keyword}%");
         qb.push(" AND (b.title ILIKE ").push_bind(pattern.clone());
         qb.push(" OR a.name ILIKE ").push_bind(pattern.clone());
-        qb.push(" OR COALESCE(b.isbn, '') ILIKE ").push_bind(pattern);
+        qb.push(" OR COALESCE(b.isbn, '') ILIKE ")
+            .push_bind(pattern);
         qb.push(")");
     }
     if let Some(author_id) = query.author_id {
@@ -66,7 +72,12 @@ pub async fn list(
         .push_bind(pagination.offset(page, page_size));
 
     let items: Vec<BookResponse> = list_qb.build_query_as().fetch_all(pool).await?;
-    Ok(PageResponse { items, total, page, page_size })
+    Ok(PageResponse {
+        items,
+        total,
+        page,
+        page_size,
+    })
 }
 
 pub async fn find_view(pool: &PgPool, id: Uuid) -> Result<Option<BookResponse>, sqlx::Error> {
@@ -158,13 +169,11 @@ pub async fn update(pool: &PgPool, id: Uuid, update: BookUpdate<'_>) -> Result<b
 }
 
 pub async fn set_cover(pool: &PgPool, id: Uuid, cover_url: &str) -> Result<bool, sqlx::Error> {
-    let result = sqlx::query(
-        "UPDATE books SET cover_url = $2, updated_at = now() WHERE id = $1",
-    )
-    .bind(id)
-    .bind(cover_url)
-    .execute(pool)
-    .await?;
+    let result = sqlx::query("UPDATE books SET cover_url = $2, updated_at = now() WHERE id = $1")
+        .bind(id)
+        .bind(cover_url)
+        .execute(pool)
+        .await?;
     Ok(result.rows_affected() > 0)
 }
 

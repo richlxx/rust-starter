@@ -37,7 +37,9 @@ async fn health() -> Json<serde_json::Value> {
 
 /// `Path<String>` 提取路径参数 `{name}`；`Json<Greeting>` 作为响应。
 async fn hello(Path(name): Path<String>) -> Json<Greeting> {
-    Json(Greeting { message: format!("你好，{name}！") })
+    Json(Greeting {
+        message: format!("你好，{name}！"),
+    })
 }
 
 /// 返回 `impl IntoResponse`：手工组合状态码与响应体。

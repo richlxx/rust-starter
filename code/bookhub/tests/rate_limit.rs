@@ -43,7 +43,9 @@ fn get_request(uri: &str, token: Option<&str>, forwarded_for: Option<&str>) -> R
 }
 
 async fn json_body(response: Response) -> serde_json::Value {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     serde_json::from_slice(&bytes).unwrap()
 }
 
@@ -109,7 +111,11 @@ async fn auth_routes_are_rate_limited_by_client_ip(pool: PgPool) {
                 ))
                 .unwrap();
             let response = send(&state, request).await;
-            (response.status(), response.headers().clone(), json_body(response).await)
+            (
+                response.status(),
+                response.headers().clone(),
+                json_body(response).await,
+            )
         }
     };
 
@@ -127,7 +133,10 @@ async fn auth_routes_are_rate_limited_by_client_ip(pool: PgPool) {
     assert_eq!(headers["x-ratelimit-limit"], "2");
     assert_eq!(headers["x-ratelimit-remaining"], "0");
     let retry_after: u64 = headers["retry-after"].to_str().unwrap().parse().unwrap();
-    assert!((1..=1).contains(&retry_after), "窗口 1 秒，Retry-After 应为 1，实际 {retry_after}");
+    assert!(
+        (1..=1).contains(&retry_after),
+        "窗口 1 秒，Retry-After 应为 1，实际 {retry_after}"
+    );
 
     // 另一个 IP 不受影响
     let (status, _, _) = login(ip2).await;
@@ -153,28 +162,54 @@ async fn api_routes_are_rate_limited_per_user(pool: PgPool) {
 
     // alice：3 次成功，每次剩余额度递减
     for expected_remaining in ["2", "1", "0"] {
-        let response = send(&state, get_request("/api/v1/users/me", Some(&alice_token), None)).await;
+        let response = send(
+            &state,
+            get_request("/api/v1/users/me", Some(&alice_token), None),
+        )
+        .await;
         assert_eq!(response.status(), StatusCode::OK);
         assert_eq!(response.headers()["x-ratelimit-limit"], "3");
-        assert_eq!(response.headers()["x-ratelimit-remaining"], expected_remaining);
+        assert_eq!(
+            response.headers()["x-ratelimit-remaining"],
+            expected_remaining
+        );
     }
-    let limited = send(&state, get_request("/api/v1/users/me", Some(&alice_token), None)).await;
+    let limited = send(
+        &state,
+        get_request("/api/v1/users/me", Some(&alice_token), None),
+    )
+    .await;
     assert_eq!(limited.status(), StatusCode::TOO_MANY_REQUESTS);
     assert_eq!(json_body(limited).await["error"]["code"], "RATE_LIMITED");
-    let limited = send(&state, get_request("/api/v1/users/me", Some(&alice_token), None)).await;
+    let limited = send(
+        &state,
+        get_request("/api/v1/users/me", Some(&alice_token), None),
+    )
+    .await;
     assert!(limited.headers().contains_key("retry-after"));
     assert_eq!(limited.headers()["x-ratelimit-remaining"], "0");
 
     // bob 是独立身份，不受 alice 影响
-    let bob_response = send(&state, get_request("/api/v1/users/me", Some(&bob_token), None)).await;
+    let bob_response = send(
+        &state,
+        get_request("/api/v1/users/me", Some(&bob_token), None),
+    )
+    .await;
     assert_eq!(bob_response.status(), StatusCode::OK);
     assert_eq!(bob_response.headers()["x-ratelimit-remaining"], "2");
 
     // Redis 中存在 alice 的限流 key，且带过期时间
     let key = format!("bookhub:ratelimit:api:user:{alice_id}");
     let mut conn = state.redis.clone();
-    let ttl: i64 = redis::cmd("TTL").arg(&key).query_async(&mut conn).await.unwrap();
-    assert!(ttl > 0 && ttl <= 60, "限流 key 应带不超过窗口的 TTL，实际 {ttl}");
+    let ttl: i64 = redis::cmd("TTL")
+        .arg(&key)
+        .query_async(&mut conn)
+        .await
+        .unwrap();
+    assert!(
+        ttl > 0 && ttl <= 60,
+        "限流 key 应带不超过窗口的 TTL，实际 {ttl}"
+    );
 
     // 未登录请求按 IP 限流：使用独立 IP，同样只有 3 次额度
     let anon_ip = unique_ip();

@@ -14,7 +14,12 @@ async fn security_headers_are_added_to_responses() {
     let state = test_state().await;
 
     let response = build_router(state.clone())
-        .oneshot(Request::builder().uri("/health/live").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri("/health/live")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
@@ -23,7 +28,10 @@ async fn security_headers_are_added_to_responses() {
     assert_eq!(headers["x-frame-options"], "DENY");
     assert_eq!(headers["referrer-policy"], "no-referrer");
     assert!(
-        headers["permissions-policy"].to_str().unwrap().contains("camera=()"),
+        headers["permissions-policy"]
+            .to_str()
+            .unwrap()
+            .contains("camera=()"),
         "缺少 Permissions-Policy 限制"
     );
     assert_eq!(
@@ -35,7 +43,12 @@ async fn security_headers_are_added_to_responses() {
 
     // 404（未匹配路由）同样经过最外层安全中间件
     let not_found = build_router(state.clone())
-        .oneshot(Request::builder().uri("/not-exist").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri("/not-exist")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     assert_eq!(not_found.status(), StatusCode::NOT_FOUND);
@@ -56,8 +69,13 @@ async fn swagger_ui_gets_relaxed_csp_but_still_has_security_headers() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
-    let csp = response.headers()["content-security-policy"].to_str().unwrap();
-    assert!(csp.contains("'unsafe-inline'"), "Swagger UI 需要内联脚本，应使用放宽 CSP: {csp}");
+    let csp = response.headers()["content-security-policy"]
+        .to_str()
+        .unwrap();
+    assert!(
+        csp.contains("'unsafe-inline'"),
+        "Swagger UI 需要内联脚本，应使用放宽 CSP: {csp}"
+    );
     assert!(csp.contains("frame-ancestors 'none'"));
     assert_eq!(response.headers()["x-content-type-options"], "nosniff");
 }
@@ -75,7 +93,12 @@ async fn production_env_adds_hsts_header() {
     .await;
 
     let response = build_router(state)
-        .oneshot(Request::builder().uri("/health/live").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri("/health/live")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
@@ -99,19 +122,31 @@ async fn cors_allows_configured_origin_and_rejects_unknown_origin() {
                 .uri("/api/v1/books")
                 .header(header::ORIGIN, "http://localhost:5173")
                 .header("access-control-request-method", "POST")
-                .header("access-control-request-headers", "authorization,content-type,idempotency-key")
+                .header(
+                    "access-control-request-headers",
+                    "authorization,content-type,idempotency-key",
+                )
                 .body(Body::empty())
                 .unwrap(),
         )
         .await
         .unwrap();
-    assert!(preflight.status().is_success(), "预检应为 2xx，实际 {}", preflight.status());
+    assert!(
+        preflight.status().is_success(),
+        "预检应为 2xx，实际 {}",
+        preflight.status()
+    );
     assert_eq!(
         preflight.headers()["access-control-allow-origin"],
         "http://localhost:5173"
     );
-    let allowed_methods = preflight.headers()["access-control-allow-methods"].to_str().unwrap();
-    assert!(allowed_methods.contains("POST"), "预检应允许 POST: {allowed_methods}");
+    let allowed_methods = preflight.headers()["access-control-allow-methods"]
+        .to_str()
+        .unwrap();
+    assert!(
+        allowed_methods.contains("POST"),
+        "预检应允许 POST: {allowed_methods}"
+    );
     assert!(
         !allowed_methods.contains("TRACE"),
         "不应允许 TRACE 等危险方法: {allowed_methods}"
@@ -132,7 +167,10 @@ async fn cors_allows_configured_origin_and_rejects_unknown_origin() {
         .await
         .unwrap();
     assert!(
-        rejected.headers().get("access-control-allow-origin").is_none(),
+        rejected
+            .headers()
+            .get("access-control-allow-origin")
+            .is_none(),
         "非白名单 Origin 不应获得 Access-Control-Allow-Origin"
     );
 
@@ -152,7 +190,15 @@ async fn cors_allows_configured_origin_and_rejects_unknown_origin() {
         response.headers()["access-control-allow-origin"],
         "http://localhost:3000"
     );
-    let expose = response.headers()["access-control-expose-headers"].to_str().unwrap();
-    assert!(expose.contains("x-request-id"), "应暴露 x-request-id: {expose}");
-    assert!(expose.contains("x-ratelimit-limit"), "应暴露限流头: {expose}");
+    let expose = response.headers()["access-control-expose-headers"]
+        .to_str()
+        .unwrap();
+    assert!(
+        expose.contains("x-request-id"),
+        "应暴露 x-request-id: {expose}"
+    );
+    assert!(
+        expose.contains("x-ratelimit-limit"),
+        "应暴露限流头: {expose}"
+    );
 }

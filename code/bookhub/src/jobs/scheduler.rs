@@ -116,7 +116,11 @@ where
         let mut ticker = tokio::time::interval(period);
         // 某次执行超时（例如数据库抖动）时跳过错过的 tick，避免积压后连续突发补跑
         ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
-        tracing::info!(job = name, interval_secs = period.as_secs(), "后台任务循环已启动");
+        tracing::info!(
+            job = name,
+            interval_secs = period.as_secs(),
+            "后台任务循环已启动"
+        );
         loop {
             tokio::select! {
                 _ = cancel.cancelled() => {

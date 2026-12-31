@@ -41,7 +41,12 @@ pub async fn list_by_book(
     qb.push(" OFFSET ")
         .push_bind(i64::from(page - 1) * i64::from(page_size));
     let items: Vec<ReviewRecord> = qb.build_query_as().fetch_all(pool).await?;
-    Ok(PageResponse { items, total, page, page_size })
+    Ok(PageResponse {
+        items,
+        total,
+        page,
+        page_size,
+    })
 }
 
 pub async fn insert(
@@ -52,14 +57,16 @@ pub async fn insert(
     rating: i16,
     content: &str,
 ) -> Result<(), sqlx::Error> {
-    sqlx::query("INSERT INTO reviews (id, book_id, user_id, rating, content) VALUES ($1, $2, $3, $4, $5)")
-        .bind(id)
-        .bind(book_id)
-        .bind(user_id)
-        .bind(rating)
-        .bind(content)
-        .execute(&mut *conn)
-        .await?;
+    sqlx::query(
+        "INSERT INTO reviews (id, book_id, user_id, rating, content) VALUES ($1, $2, $3, $4, $5)",
+    )
+    .bind(id)
+    .bind(book_id)
+    .bind(user_id)
+    .bind(rating)
+    .bind(content)
+    .execute(&mut *conn)
+    .await?;
     Ok(())
 }
 

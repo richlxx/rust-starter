@@ -27,6 +27,10 @@ pub struct CategoryResponse {
 
 impl From<Category> for CategoryResponse {
     fn from(category: Category) -> Self {
-        Self { id: category.id, name: category.name, created_at: category.created_at }
+        Self {
+            id: category.id,
+            name: category.name,
+            created_at: category.created_at,
+        }
     }
 }

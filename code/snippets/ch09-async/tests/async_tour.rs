@@ -17,7 +17,10 @@ async fn timeout_returns_none_for_slow_future() {
     assert_eq!(with_timeout(Duration::from_millis(10), slow).await, None);
 
     let fast = async { 42 };
-    assert_eq!(with_timeout(Duration::from_millis(50), fast).await, Some(42));
+    assert_eq!(
+        with_timeout(Duration::from_millis(50), fast).await,
+        Some(42)
+    );
 }
 
 #[tokio::test]

@@ -23,7 +23,9 @@ fn json_request(method: Method, uri: &str, body: serde_json::Value) -> Request<B
 }
 
 async fn json_body(response: Response) -> serde_json::Value {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     serde_json::from_slice(&bytes).unwrap()
 }
 
@@ -77,7 +79,10 @@ async fn me_requires_valid_bearer_token(pool: PgPool) {
 
     let missing = send(
         &state,
-        Request::builder().uri("/api/v1/users/me").body(Body::empty()).unwrap(),
+        Request::builder()
+            .uri("/api/v1/users/me")
+            .body(Body::empty())
+            .unwrap(),
     )
     .await;
     assert_eq!(missing.status(), StatusCode::UNAUTHORIZED);
@@ -153,7 +158,10 @@ async fn refresh_rotates_tokens_and_old_token_becomes_single_use(pool: PgPool) {
     )
     .await;
     assert_eq!(replay.status(), StatusCode::UNAUTHORIZED);
-    assert_eq!(json_body(replay).await["error"]["code"], "INVALID_REFRESH_TOKEN");
+    assert_eq!(
+        json_body(replay).await["error"]["code"],
+        "INVALID_REFRESH_TOKEN"
+    );
 }
 
 #[sqlx::test]

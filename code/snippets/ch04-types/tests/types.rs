@@ -1,6 +1,5 @@
 use ch04_types::{
-    Book, LibraryEvent, Summary, describe, find_book, largest, notify, require_book,
-    summarize_all,
+    Book, LibraryEvent, Summary, describe, find_book, largest, notify, require_book, summarize_all,
 };
 
 fn shelf() -> Vec<Book> {
@@ -33,15 +32,24 @@ fn display_and_summary_default_method() {
 #[test]
 fn enum_pattern_matching() {
     assert_eq!(
-        describe(&LibraryEvent::Added { id: 1, title: "Rust".into() }),
+        describe(&LibraryEvent::Added {
+            id: 1,
+            title: "Rust".into()
+        }),
         "#1 入库：Rust"
     );
     assert_eq!(
-        describe(&LibraryEvent::Borrowed { id: 2, by: "admin".into() }),
+        describe(&LibraryEvent::Borrowed {
+            id: 2,
+            by: "admin".into()
+        }),
         "#2 由管理员 admin 借出"
     );
     assert_eq!(
-        describe(&LibraryEvent::Borrowed { id: 2, by: "kai".into() }),
+        describe(&LibraryEvent::Borrowed {
+            id: 2,
+            by: "kai".into()
+        }),
         "#2 被 kai 借走"
     );
     assert_eq!(describe(&LibraryEvent::Returned(3)), "#3 已归还");
@@ -56,7 +64,10 @@ fn option_and_result_handling() {
     assert_eq!(found.unwrap().pages, 738);
     assert!(find_book(&books, "不存在").is_none());
     assert!(require_book(&books, "不存在").is_err());
-    assert_eq!(require_book(&books, "Rust in Action").unwrap().author, "Tim McNamara");
+    assert_eq!(
+        require_book(&books, "Rust in Action").unwrap().author,
+        "Tim McNamara"
+    );
 }
 
 #[test]

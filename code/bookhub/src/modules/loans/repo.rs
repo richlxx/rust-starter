@@ -55,7 +55,12 @@ pub async fn list(
         .push_bind(i64::from(page - 1) * i64::from(page_size));
 
     let items: Vec<LoanRecord> = list_qb.build_query_as().fetch_all(pool).await?;
-    Ok(PageResponse { items, total, page, page_size })
+    Ok(PageResponse {
+        items,
+        total,
+        page,
+        page_size,
+    })
 }
 
 pub async fn find_record(
@@ -112,7 +117,10 @@ pub async fn count_open_loans(conn: &mut PgConnection, user_id: Uuid) -> Result<
     .await
 }
 
-pub async fn has_overdue_loans(conn: &mut PgConnection, user_id: Uuid) -> Result<bool, sqlx::Error> {
+pub async fn has_overdue_loans(
+    conn: &mut PgConnection,
+    user_id: Uuid,
+) -> Result<bool, sqlx::Error> {
     sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM loans \
          WHERE user_id = $1 AND status IN ('active', 'overdue') AND due_at < now())",

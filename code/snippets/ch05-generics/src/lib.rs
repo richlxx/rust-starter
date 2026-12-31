@@ -20,7 +20,10 @@ impl<T> Page<T> {
     where
         F: FnMut(T) -> U,
     {
-        Page { items: self.items.into_iter().map(f).collect(), total: self.total }
+        Page {
+            items: self.items.into_iter().map(f).collect(),
+            total: self.total,
+        }
     }
 
     pub fn len(&self) -> usize {
@@ -79,10 +82,9 @@ pub enum ScoreError {
 
 /// 用 `?` 传播错误：遇到 `Err` 立即返回，遇到 `Ok` 取出值继续。
 pub fn parse_score(input: &str) -> Result<u8, ScoreError> {
-    let value: i32 = input
-        .trim()
-        .parse()
-        .map_err(|_| ScoreError::NotANumber { input: input.to_owned() })?;
+    let value: i32 = input.trim().parse().map_err(|_| ScoreError::NotANumber {
+        input: input.to_owned(),
+    })?;
     match u8::try_from(value) {
         Ok(v) if v <= 100 => Ok(v),
         _ => Err(ScoreError::OutOfRange(value)),

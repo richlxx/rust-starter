@@ -3,7 +3,12 @@ use uuid::Uuid;
 
 use super::model::BookCopy;
 
-pub async fn insert(pool: &PgPool, id: Uuid, book_id: Uuid, barcode: &str) -> Result<BookCopy, sqlx::Error> {
+pub async fn insert(
+    pool: &PgPool,
+    id: Uuid,
+    book_id: Uuid,
+    barcode: &str,
+) -> Result<BookCopy, sqlx::Error> {
     sqlx::query_as::<_, BookCopy>(
         "INSERT INTO book_copies (id, book_id, barcode) VALUES ($1, $2, $3) RETURNING *",
     )
@@ -41,7 +46,10 @@ pub async fn find_for_update(
 }
 
 /// 是否存在未归还的借阅记录。
-pub async fn has_open_loan(conn: &mut sqlx::PgConnection, copy_id: Uuid) -> Result<bool, sqlx::Error> {
+pub async fn has_open_loan(
+    conn: &mut sqlx::PgConnection,
+    copy_id: Uuid,
+) -> Result<bool, sqlx::Error> {
     sqlx::query_scalar(
         "SELECT EXISTS (SELECT 1 FROM loans WHERE copy_id = $1 AND status IN ('active', 'overdue'))",
     )

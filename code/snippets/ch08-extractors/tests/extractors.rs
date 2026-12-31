@@ -18,7 +18,9 @@ fn json_request(method: Method, uri: &str, body: serde_json::Value) -> Request<B
 }
 
 async fn json_body(response: Response) -> serde_json::Value {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     serde_json::from_slice(&bytes).unwrap()
 }
 
@@ -40,7 +42,11 @@ async fn create_then_list_and_get_book() {
     assert_eq!(book["id"], 1);
     assert_eq!(book["title"], "Rust in Action");
 
-    let list = send(&state, Request::get("/api/v1/books").body(Body::empty()).unwrap()).await;
+    let list = send(
+        &state,
+        Request::get("/api/v1/books").body(Body::empty()).unwrap(),
+    )
+    .await;
     assert_eq!(list.status(), StatusCode::OK);
     let books = json_body(list).await;
     assert_eq!(books.as_array().unwrap().len(), 1);
@@ -63,7 +69,9 @@ async fn query_filters_by_keyword() {
 
     let response = send(
         &state,
-        Request::get("/api/v1/books?keyword=rust").body(Body::empty()).unwrap(),
+        Request::get("/api/v1/books?keyword=rust")
+            .body(Body::empty())
+            .unwrap(),
     )
     .await;
     let books = json_body(response).await;
@@ -117,7 +125,13 @@ async fn validation_error_returns_400_envelope() {
 #[tokio::test]
 async fn missing_book_and_unknown_route_return_json_404() {
     let state = AppState::new();
-    let missing = send(&state, Request::get("/api/v1/books/99").body(Body::empty()).unwrap()).await;
+    let missing = send(
+        &state,
+        Request::get("/api/v1/books/99")
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await;
     assert_eq!(missing.status(), StatusCode::NOT_FOUND);
     assert_eq!(json_body(missing).await["error"]["code"], "BOOK_NOT_FOUND");
 

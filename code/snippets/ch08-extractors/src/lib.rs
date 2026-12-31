@@ -29,7 +29,11 @@ impl AppState {
     pub fn insert(&self, title: &str, author: &str) -> Book {
         let mut books = self.books.lock().expect("books mutex poisoned");
         let id = books.keys().max().copied().unwrap_or(0) + 1;
-        let book = Book { id, title: title.to_owned(), author: author.to_owned() };
+        let book = Book {
+            id,
+            title: title.to_owned(),
+            author: author.to_owned(),
+        };
         books.insert(id, book.clone());
         book
     }
@@ -114,7 +118,13 @@ async fn list_books(
         .collect();
     result.sort_by_key(|book| book.id);
     let page = query.page.max(1) as usize;
-    Json(result.into_iter().skip((page - 1) * PAGE_SIZE).take(PAGE_SIZE).collect())
+    Json(
+        result
+            .into_iter()
+            .skip((page - 1) * PAGE_SIZE)
+            .take(PAGE_SIZE)
+            .collect(),
+    )
 }
 
 /// `State` + `Path` 提取器；找不到时手工构造错误响应。
@@ -146,7 +156,11 @@ async fn create_book(
     }
     let book = state.insert(payload.title.trim(), payload.author.trim());
     let mut response = (StatusCode::CREATED, Json(book)).into_response();
-    let handled_for = if client == "anonymous" { "anonymous" } else { client.as_str() };
+    let handled_for = if client == "anonymous" {
+        "anonymous"
+    } else {
+        client.as_str()
+    };
     if let Ok(value) = HeaderValue::from_str(handled_for) {
         response.headers_mut().insert("x-handled-for", value);
     }
@@ -159,7 +173,11 @@ async fn hello(Path(name): Path<String>) -> Json<serde_json::Value> {
 
 /// 未匹配到任何路由时统一返回 JSON 错误信封。
 async fn fallback() -> Response {
-    error_response(StatusCode::NOT_FOUND, "ROUTE_NOT_FOUND", "接口不存在".to_owned())
+    error_response(
+        StatusCode::NOT_FOUND,
+        "ROUTE_NOT_FOUND",
+        "接口不存在".to_owned(),
+    )
 }
 
 fn error_response(status: StatusCode, code: &str, message: String) -> Response {

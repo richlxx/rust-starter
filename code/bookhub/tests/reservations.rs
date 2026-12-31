@@ -49,7 +49,9 @@ fn post_empty(uri: &str, token: &str) -> Request<Body> {
 }
 
 async fn json_body(response: Response) -> serde_json::Value {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     serde_json::from_slice(&bytes).unwrap()
 }
 
@@ -77,7 +79,10 @@ async fn register_and_login(state: &AppState, username: &str) -> String {
     )
     .await;
     assert_eq!(login.status(), StatusCode::OK);
-    json_body(login).await["access_token"].as_str().unwrap().to_owned()
+    json_body(login).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }
 
 async fn admin_token(state: &AppState, pool: &PgPool) -> String {
@@ -97,15 +102,13 @@ async fn admin_token(state: &AppState, pool: &PgPool) -> String {
     )
     .await;
     assert_eq!(login.status(), StatusCode::OK);
-    json_body(login).await["access_token"].as_str().unwrap().to_owned()
+    json_body(login).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }
 
-async fn book_with_copies(
-    state: &AppState,
-    admin: &str,
-    title: &str,
-    copy_count: usize,
-) -> String {
+async fn book_with_copies(state: &AppState, admin: &str, title: &str, copy_count: usize) -> String {
     let author = send(
         state,
         json_request(
@@ -180,7 +183,10 @@ async fn my_reservations(state: &AppState, token: &str, query: &str) -> serde_js
     json_body(
         send(
             state,
-            get_request(&format!("/api/v1/users/me/reservations{query}"), Some(token)),
+            get_request(
+                &format!("/api/v1/users/me/reservations{query}"),
+                Some(token),
+            ),
         )
         .await,
     )
@@ -236,7 +242,10 @@ async fn reservation_queue_and_return_allocation(pool: PgPool) {
     )
     .await;
     assert_eq!(renew.status(), StatusCode::CONFLICT);
-    assert_eq!(json_body(renew).await["error"]["code"], "RESERVATION_EXISTS");
+    assert_eq!(
+        json_body(renew).await["error"]["code"],
+        "RESERVATION_EXISTS"
+    );
 
     // 我的预约
     let mine = my_reservations(&state, &bob, "").await;
@@ -310,7 +319,14 @@ async fn reservation_queue_and_return_allocation(pool: PgPool) {
     .await;
     assert_eq!(returned.status(), StatusCode::OK);
 
-    let book = json_body(send(&state, get_request(&format!("/api/v1/books/{book_id}"), None)).await).await;
+    let book = json_body(
+        send(
+            &state,
+            get_request(&format!("/api/v1/books/{book_id}"), None),
+        )
+        .await,
+    )
+    .await;
     assert_eq!(book["available_copies"], 1);
 }
 
@@ -374,7 +390,10 @@ async fn reservation_cancel_rules_and_promotion(pool: PgPool) {
     // carol 取消自己的排队预约
     let cancelled = send(
         &state,
-        post_empty(&format!("/api/v1/reservations/{carol_res_id}/cancel"), &carol),
+        post_empty(
+            &format!("/api/v1/reservations/{carol_res_id}/cancel"),
+            &carol,
+        ),
     )
     .await;
     assert_eq!(cancelled.status(), StatusCode::OK);
@@ -385,11 +404,17 @@ async fn reservation_cancel_rules_and_promotion(pool: PgPool) {
     // 重复取消 → 409
     let cancel_again = send(
         &state,
-        post_empty(&format!("/api/v1/reservations/{carol_res_id}/cancel"), &carol),
+        post_empty(
+            &format!("/api/v1/reservations/{carol_res_id}/cancel"),
+            &carol,
+        ),
     )
     .await;
     assert_eq!(cancel_again.status(), StatusCode::CONFLICT);
-    assert_eq!(json_body(cancel_again).await["error"]["code"], "INVALID_RESERVATION_STATUS");
+    assert_eq!(
+        json_body(cancel_again).await["error"]["code"],
+        "INVALID_RESERVATION_STATUS"
+    );
 
     // dave 的位置从 3 前进到 2
     let dave_mine = my_reservations(&state, &dave, "").await;
@@ -415,7 +440,10 @@ async fn reservation_cancel_rules_and_promotion(pool: PgPool) {
     )
     .await;
     assert_eq!(bad_filter.status(), StatusCode::BAD_REQUEST);
-    assert_eq!(json_body(bad_filter).await["error"]["code"], "INVALID_STATUS");
+    assert_eq!(
+        json_body(bad_filter).await["error"]["code"],
+        "INVALID_STATUS"
+    );
 
     // 普通用户不能访问管理员队列
     let member_forbidden = send(&state, get_request("/api/v1/reservations", Some(&alice))).await;
@@ -552,6 +580,13 @@ async fn expired_ready_reservation_can_be_reclaimed(pool: PgPool) {
     )
     .await;
     assert_eq!(returned.status(), StatusCode::OK);
-    let book = json_body(send(&state, get_request(&format!("/api/v1/books/{book_id}"), None)).await).await;
+    let book = json_body(
+        send(
+            &state,
+            get_request(&format!("/api/v1/books/{book_id}"), None),
+        )
+        .await,
+    )
+    .await;
     assert_eq!(book["available_copies"], 1);
 }

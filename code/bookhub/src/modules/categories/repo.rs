@@ -25,13 +25,11 @@ pub async fn find_by_id(pool: &PgPool, id: Uuid) -> Result<Option<Category>, sql
 }
 
 pub async fn update(pool: &PgPool, id: Uuid, name: &str) -> Result<Option<Category>, sqlx::Error> {
-    sqlx::query_as::<_, Category>(
-        "UPDATE categories SET name = $2 WHERE id = $1 RETURNING *",
-    )
-    .bind(id)
-    .bind(name)
-    .fetch_optional(pool)
-    .await
+    sqlx::query_as::<_, Category>("UPDATE categories SET name = $2 WHERE id = $1 RETURNING *")
+        .bind(id)
+        .bind(name)
+        .fetch_optional(pool)
+        .await
 }
 
 pub async fn delete(pool: &PgPool, id: Uuid) -> Result<bool, sqlx::Error> {

@@ -9,9 +9,7 @@ use crate::error::AppError;
 use crate::pagination::PageResponse;
 use crate::state::AppState;
 
-use super::dto::{
-    CreateReviewRequest, ReviewListQuery, ReviewResponse, UpdateReviewRequest,
-};
+use super::dto::{CreateReviewRequest, ReviewListQuery, ReviewResponse, UpdateReviewRequest};
 use super::repo;
 
 pub async fn list_by_book(
@@ -56,7 +54,16 @@ pub async fn create(
     }
 
     let review_id = Uuid::now_v7();
-    if let Err(err) = repo::insert(&mut tx, review_id, book_id, auth.id, payload.rating, &content).await {
+    if let Err(err) = repo::insert(
+        &mut tx,
+        review_id,
+        book_id,
+        auth.id,
+        payload.rating,
+        &content,
+    )
+    .await
+    {
         return Err(map_review_error(err));
     }
     repo::adjust_book_rating(&mut tx, book_id, i32::from(payload.rating), 1).await?;

@@ -14,7 +14,12 @@ async fn send(state: &AppState, request: Request<Body>) -> Response {
     build_router(state.clone()).oneshot(request).await.unwrap()
 }
 
-fn json_request(method: Method, uri: &str, token: Option<&str>, body: serde_json::Value) -> Request<Body> {
+fn json_request(
+    method: Method,
+    uri: &str,
+    token: Option<&str>,
+    body: serde_json::Value,
+) -> Request<Body> {
     let mut builder = Request::builder()
         .method(method)
         .uri(uri)
@@ -34,7 +39,9 @@ fn get_request(uri: &str, token: Option<&str>) -> Request<Body> {
 }
 
 async fn json_body(response: Response) -> serde_json::Value {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     serde_json::from_slice(&bytes).unwrap()
 }
 
@@ -83,7 +90,10 @@ async fn admin_token(state: &AppState, pool: &PgPool) -> String {
     )
     .await;
     let _ = tokens;
-    json_body(login).await["access_token"].as_str().unwrap().to_owned()
+    json_body(login).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }
 
 async fn create_author(state: &AppState, token: &str, name: &str) -> String {
@@ -140,7 +150,12 @@ async fn create_book(
         ),
     )
     .await;
-    assert_eq!(response.status(), StatusCode::CREATED, "创建图书失败: {}", response.status());
+    assert_eq!(
+        response.status(),
+        StatusCode::CREATED,
+        "创建图书失败: {}",
+        response.status()
+    );
     json_body(response).await
 }
 
@@ -151,8 +166,22 @@ async fn catalog_crud_search_and_permissions(pool: PgPool) {
     let author_id = create_author(&state, &admin, "Robert C. Martin").await;
     let category_id = create_category(&state, &admin, "软件工程").await;
 
-    let b1 = create_book(&state, &admin, &author_id, Some(&category_id), "Rust in Action").await;
-    create_book(&state, &admin, &author_id, Some(&category_id), "Clean Architecture").await;
+    let b1 = create_book(
+        &state,
+        &admin,
+        &author_id,
+        Some(&category_id),
+        "Rust in Action",
+    )
+    .await;
+    create_book(
+        &state,
+        &admin,
+        &author_id,
+        Some(&category_id),
+        "Clean Architecture",
+    )
+    .await;
     create_book(&state, &admin, &author_id, None, "Clean Code").await;
     assert_eq!(b1["author_name"], "Robert C. Martin");
     assert_eq!(b1["category_name"], "软件工程");
@@ -160,7 +189,11 @@ async fn catalog_crud_search_and_permissions(pool: PgPool) {
     assert_eq!(b1["rating_avg"], 0.0);
 
     // 分页
-    let page1 = send(&state, get_request("/api/v1/books?page=1&page_size=2", None)).await;
+    let page1 = send(
+        &state,
+        get_request("/api/v1/books?page=1&page_size=2", None),
+    )
+    .await;
     assert_eq!(page1.status(), StatusCode::OK);
     let page1 = json_body(page1).await;
     assert_eq!(page1["total"], 3);
@@ -168,16 +201,31 @@ async fn catalog_crud_search_and_permissions(pool: PgPool) {
     assert_eq!(page1["page"], 1);
     assert_eq!(page1["page_size"], 2);
 
-    let page2 = json_body(send(&state, get_request("/api/v1/books?page=2&page_size=2", None)).await).await;
+    let page2 = json_body(
+        send(
+            &state,
+            get_request("/api/v1/books?page=2&page_size=2", None),
+        )
+        .await,
+    )
+    .await;
     assert_eq!(page2["items"].as_array().unwrap().len(), 1);
 
     // 关键字搜索（标题/作者/ISBN）
-    let by_keyword = json_body(send(&state, get_request("/api/v1/books?keyword=clean", None)).await).await;
+    let by_keyword =
+        json_body(send(&state, get_request("/api/v1/books?keyword=clean", None)).await).await;
     assert_eq!(by_keyword["total"], 2);
 
     // 过滤 + 排序
     let filtered = json_body(
-        send(&state, get_request(&format!("/api/v1/books?category_id={category_id}&sort=title_asc"), None)).await,
+        send(
+            &state,
+            get_request(
+                &format!("/api/v1/books?category_id={category_id}&sort=title_asc"),
+                None,
+            ),
+        )
+        .await,
     )
     .await;
     assert_eq!(filtered["total"], 2);
@@ -197,7 +245,10 @@ async fn catalog_crud_search_and_permissions(pool: PgPool) {
     )
     .await;
     assert_eq!(updated.status(), StatusCode::OK);
-    assert_eq!(json_body(updated).await["title"], "Rust in Action, 2nd Edition");
+    assert_eq!(
+        json_body(updated).await["title"],
+        "Rust in Action, 2nd Edition"
+    );
 
     // 权限：未登录 401，普通用户 403
     let anonymous = send(
@@ -246,7 +297,10 @@ async fn book_create_validates_references_and_isbn(pool: PgPool) {
     )
     .await;
     assert_eq!(bad_author.status(), StatusCode::BAD_REQUEST);
-    assert_eq!(json_body(bad_author).await["error"]["code"], "INVALID_REFERENCE");
+    assert_eq!(
+        json_body(bad_author).await["error"]["code"],
+        "INVALID_REFERENCE"
+    );
 
     let author_id = create_author(&state, &admin, "Author").await;
 
@@ -261,12 +315,24 @@ async fn book_create_validates_references_and_isbn(pool: PgPool) {
     )
     .await;
     assert_eq!(invalid_year.status(), StatusCode::BAD_REQUEST);
-    assert_eq!(json_body(invalid_year).await["error"]["code"], "INVALID_YEAR");
+    assert_eq!(
+        json_body(invalid_year).await["error"]["code"],
+        "INVALID_YEAR"
+    );
 
-    let payload = serde_json::json!({ "title": "Dup", "author_id": author_id, "isbn": "978-0-00-000000-1" });
-    let first = send(&state, json_request(Method::POST, "/api/v1/books", Some(&admin), payload.clone())).await;
+    let payload =
+        serde_json::json!({ "title": "Dup", "author_id": author_id, "isbn": "978-0-00-000000-1" });
+    let first = send(
+        &state,
+        json_request(Method::POST, "/api/v1/books", Some(&admin), payload.clone()),
+    )
+    .await;
     assert_eq!(first.status(), StatusCode::CREATED);
-    let second = send(&state, json_request(Method::POST, "/api/v1/books", Some(&admin), payload)).await;
+    let second = send(
+        &state,
+        json_request(Method::POST, "/api/v1/books", Some(&admin), payload),
+    )
+    .await;
     assert_eq!(second.status(), StatusCode::CONFLICT);
     assert_eq!(json_body(second).await["error"]["code"], "ISBN_TAKEN");
 }
@@ -291,7 +357,10 @@ async fn delete_conflicts_when_referenced(pool: PgPool) {
     )
     .await;
     assert_eq!(author_delete.status(), StatusCode::CONFLICT);
-    assert_eq!(json_body(author_delete).await["error"]["code"], "AUTHOR_IN_USE");
+    assert_eq!(
+        json_body(author_delete).await["error"]["code"],
+        "AUTHOR_IN_USE"
+    );
 
     // 删除图书成功，再查返回 404
     let delete = send(
@@ -306,7 +375,11 @@ async fn delete_conflicts_when_referenced(pool: PgPool) {
     .await;
     assert_eq!(delete.status(), StatusCode::NO_CONTENT);
 
-    let missing = send(&state, get_request(&format!("/api/v1/books/{book_id}"), None)).await;
+    let missing = send(
+        &state,
+        get_request(&format!("/api/v1/books/{book_id}"), None),
+    )
+    .await;
     assert_eq!(missing.status(), StatusCode::NOT_FOUND);
     assert_eq!(json_body(missing).await["error"]["code"], "NOT_FOUND");
 }
@@ -376,10 +449,16 @@ async fn cover_upload_checks_magic_bytes_and_stores_file(pool: PgPool) {
                 header::CONTENT_TYPE,
                 format!("multipart/form-data; boundary={boundary}"),
             )
-            .body(Body::from(multipart_body(boundary, b"just some text, not an image")))
+            .body(Body::from(multipart_body(
+                boundary,
+                b"just some text, not an image",
+            )))
             .unwrap(),
     )
     .await;
     assert_eq!(fake_upload.status(), StatusCode::BAD_REQUEST);
-    assert_eq!(json_body(fake_upload).await["error"]["code"], "UNSUPPORTED_IMAGE");
+    assert_eq!(
+        json_body(fake_upload).await["error"]["code"],
+        "UNSUPPORTED_IMAGE"
+    );
 }

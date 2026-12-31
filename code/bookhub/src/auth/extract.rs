@@ -32,7 +32,10 @@ impl FromRequestParts<AppState> for AuthUser {
             AppError::unauthorized("MISSING_TOKEN", "缺少 Authorization: Bearer 令牌")
         })?;
         let claims = jwt::decode_access_token(&state.config.auth, token)?;
-        Ok(AuthUser { id: claims.sub, role: claims.role })
+        Ok(AuthUser {
+            id: claims.sub,
+            role: claims.role,
+        })
     }
 }
 

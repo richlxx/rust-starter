@@ -43,7 +43,9 @@ fn get_request(uri: &str, token: Option<&str>) -> Request<Body> {
 }
 
 async fn body_json(response: Response) -> serde_json::Value {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     serde_json::from_slice(&bytes).unwrap()
 }
 
@@ -71,7 +73,10 @@ async fn register_and_login(state: &AppState, username: &str) -> String {
     )
     .await;
     assert_eq!(login.status(), StatusCode::OK);
-    body_json(login).await["access_token"].as_str().unwrap().to_owned()
+    body_json(login).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }
 
 async fn insert_user(pool: &PgPool, username: &str, created_at: Option<DateTime<Utc>>) -> Uuid {
@@ -220,7 +225,11 @@ async fn overdue_scan_marks_overdue_and_respects_advisory_lock(pool: PgPool) {
 
     // 多实例防重入：另一个事务持有同名咨询锁时，本次执行直接跳过
     let mut holder = pool.begin().await.unwrap();
-    assert!(bookhub::jobs::try_lock(&mut holder, "overdue_scan").await.unwrap());
+    assert!(
+        bookhub::jobs::try_lock(&mut holder, "overdue_scan")
+            .await
+            .unwrap()
+    );
     let third = insert_book_and_copy(&pool, "borrowed").await;
     insert_loan(
         &pool,
@@ -285,21 +294,19 @@ async fn reservation_sweep_expires_ready_and_promotes_waiter(pool: PgPool) {
     assert_eq!(summary.expired, 1);
     assert_eq!(summary.promoted, 1);
 
-    let holder_status: String =
-        sqlx::query_scalar("SELECT status FROM reservations WHERE id = $1")
-            .bind(expired_ready)
+    let holder_status: String = sqlx::query_scalar("SELECT status FROM reservations WHERE id = $1")
+        .bind(expired_ready)
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(holder_status, "expired");
+
+    let (waiter_status, expires_at): (String, Option<DateTime<Utc>>) =
+        sqlx::query_as("SELECT status, expires_at FROM reservations WHERE id = $1")
+            .bind(waiting)
             .fetch_one(&pool)
             .await
             .unwrap();
-    assert_eq!(holder_status, "expired");
-
-    let (waiter_status, expires_at): (String, Option<DateTime<Utc>>) = sqlx::query_as(
-        "SELECT status, expires_at FROM reservations WHERE id = $1",
-    )
-    .bind(waiting)
-    .fetch_one(&pool)
-    .await
-    .unwrap();
     assert_eq!(waiter_status, "ready");
     let expires_at = expires_at.expect("提升为 ready 后应设置取书期限");
     // 默认 hold_days = 3，取书期限应接近 now() + 3 天
@@ -321,26 +328,50 @@ async fn stats_rollup_computes_daily_counts_idempotently_and_respects_lock(pool:
     let user2 = insert_user(&pool, "stats_u2", Some(at(9))).await;
     let (book_id, copy1) = insert_book_and_copy(&pool, "available").await;
     let copy2 = Uuid::now_v7();
-    sqlx::query("INSERT INTO book_copies (id, book_id, barcode, status) VALUES ($1, $2, $3, 'available')")
-        .bind(copy2)
-        .bind(book_id)
-        .bind(format!("JOB-{}", Uuid::now_v7().simple()))
-        .execute(&pool)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO book_copies (id, book_id, barcode, status) VALUES ($1, $2, $3, 'available')",
+    )
+    .bind(copy2)
+    .bind(book_id)
+    .bind(format!("JOB-{}", Uuid::now_v7().simple()))
+    .execute(&pool)
+    .await
+    .unwrap();
     let copy3 = Uuid::now_v7();
-    sqlx::query("INSERT INTO book_copies (id, book_id, barcode, status) VALUES ($1, $2, $3, 'borrowed')")
-        .bind(copy3)
-        .bind(book_id)
-        .bind(format!("JOB-{}", Uuid::now_v7().simple()))
-        .execute(&pool)
-        .await
-        .unwrap();
+    sqlx::query(
+        "INSERT INTO book_copies (id, book_id, barcode, status) VALUES ($1, $2, $3, 'borrowed')",
+    )
+    .bind(copy3)
+    .bind(book_id)
+    .bind(format!("JOB-{}", Uuid::now_v7().simple()))
+    .execute(&pool)
+    .await
+    .unwrap();
 
     // 当日借出并当日归还
-    insert_loan(&pool, user1, book_id, copy1, "returned", at(9), at(9) + TimeDelta::days(30), Some(at(15))).await;
+    insert_loan(
+        &pool,
+        user1,
+        book_id,
+        copy1,
+        "returned",
+        at(9),
+        at(9) + TimeDelta::days(30),
+        Some(at(15)),
+    )
+    .await;
     // 当日借出仍未归还
-    insert_loan(&pool, user2, book_id, copy2, "active", at(10), at(10) + TimeDelta::days(30), None).await;
+    insert_loan(
+        &pool,
+        user2,
+        book_id,
+        copy2,
+        "active",
+        at(10),
+        at(10) + TimeDelta::days(30),
+        None,
+    )
+    .await;
     // 当日到期并处于逾期状态（借出在前一天，不计入 loans_created）
     insert_loan(
         &pool,
@@ -369,7 +400,11 @@ async fn stats_rollup_computes_daily_counts_idempotently_and_respects_lock(pool:
 
     // 先持锁验证跳过
     let mut holder = pool.begin().await.unwrap();
-    assert!(bookhub::jobs::try_lock(&mut holder, "stats_rollup").await.unwrap());
+    assert!(
+        bookhub::jobs::try_lock(&mut holder, "stats_rollup")
+            .await
+            .unwrap()
+    );
     assert!(stats_job::rollup_day(&pool, date).await.unwrap().is_none());
     holder.commit().await.unwrap();
 
@@ -411,12 +446,20 @@ async fn admin_stats_overview_requires_admin_and_returns_realtime_and_daily(pool
     )
     .await;
     assert_eq!(login.status(), StatusCode::OK);
-    let admin = body_json(login).await["access_token"].as_str().unwrap().to_owned();
+    let admin = body_json(login).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
 
     // 通过 API 准备一本有 1 个副本的书，会员借出
     let author = send(
         &state,
-        json_request(Method::POST, "/api/v1/authors", Some(&admin), json!({ "name": "Stats Author" })),
+        json_request(
+            Method::POST,
+            "/api/v1/authors",
+            Some(&admin),
+            json!({ "name": "Stats Author" }),
+        ),
     )
     .await;
     let author_id = body_json(author).await["id"].as_str().unwrap().to_owned();
@@ -444,7 +487,12 @@ async fn admin_stats_overview_requires_admin_and_returns_realtime_and_daily(pool
     assert_eq!(copy.status(), StatusCode::CREATED);
     let borrowed = send(
         &state,
-        json_request(Method::POST, "/api/v1/loans", Some(&member), json!({ "book_id": book_id })),
+        json_request(
+            Method::POST,
+            "/api/v1/loans",
+            Some(&member),
+            json!({ "book_id": book_id }),
+        ),
     )
     .await;
     assert_eq!(borrowed.status(), StatusCode::CREATED);
@@ -454,11 +502,7 @@ async fn admin_stats_overview_requires_admin_and_returns_realtime_and_daily(pool
     assert!(stats_job::rollup_day(&pool, today).await.unwrap().is_some());
 
     // 权限：未登录 401，普通用户 403，管理员 200
-    let anonymous = send(
-        &state,
-        get_request("/api/v1/admin/stats/overview", None),
-    )
-    .await;
+    let anonymous = send(&state, get_request("/api/v1/admin/stats/overview", None)).await;
     assert_eq!(anonymous.status(), StatusCode::UNAUTHORIZED);
     let forbidden = send(
         &state,

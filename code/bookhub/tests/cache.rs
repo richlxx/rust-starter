@@ -3,10 +3,10 @@ mod common;
 use axum::body::Body;
 use axum::http::{Method, Request, StatusCode, header};
 use axum::response::Response;
-use bookhub::cache;
 use bookhub::build_router;
-use bookhub::state::AppState;
+use bookhub::cache;
 use bookhub::config::AppConfig;
+use bookhub::state::AppState;
 use common::test_state_with;
 use serde_json::json;
 use sqlx::PgPool;
@@ -41,13 +41,19 @@ fn get_request(uri: &str, token: Option<&str>) -> Request<Body> {
 }
 
 async fn json_body(response: Response) -> serde_json::Value {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     serde_json::from_slice(&bytes).unwrap()
 }
 
 async fn redis_ttl(state: &AppState, key: &str) -> i64 {
     let mut conn = state.redis.clone();
-    redis::cmd("TTL").arg(key).query_async::<i64>(&mut conn).await.unwrap()
+    redis::cmd("TTL")
+        .arg(key)
+        .query_async::<i64>(&mut conn)
+        .await
+        .unwrap()
 }
 
 async fn register_and_login(state: &AppState, username: &str) -> String {
@@ -74,7 +80,10 @@ async fn register_and_login(state: &AppState, username: &str) -> String {
     )
     .await;
     assert_eq!(login.status(), StatusCode::OK);
-    json_body(login).await["access_token"].as_str().unwrap().to_owned()
+    json_body(login).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }
 
 async fn admin_token(state: &AppState, pool: &PgPool) -> String {
@@ -94,13 +103,21 @@ async fn admin_token(state: &AppState, pool: &PgPool) -> String {
     )
     .await;
     assert_eq!(login.status(), StatusCode::OK);
-    json_body(login).await["access_token"].as_str().unwrap().to_owned()
+    json_body(login).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }
 
 async fn create_author(state: &AppState, admin: &str, name: &str) -> String {
     let response = send(
         state,
-        json_request(Method::POST, "/api/v1/authors", Some(admin), json!({ "name": name })),
+        json_request(
+            Method::POST,
+            "/api/v1/authors",
+            Some(admin),
+            json!({ "name": name }),
+        ),
     )
     .await;
     assert_eq!(response.status(), StatusCode::CREATED);
@@ -145,10 +162,16 @@ async fn book_detail_cache_invalidation_and_negative_cache(pool: PgPool) {
     let detail_key = cache::book_detail_key(book_id.parse().unwrap());
 
     // 创建后详情已被 get() 回填到缓存
-    let raw = cache::get(&state.redis, &detail_key).await.unwrap().expect("创建后应写入缓存");
+    let raw = cache::get(&state.redis, &detail_key)
+        .await
+        .unwrap()
+        .expect("创建后应写入缓存");
     assert!(raw.contains("Cached Book"));
     let ttl = redis_ttl(&state, &detail_key).await;
-    assert!((1..=360).contains(&ttl), "详情 TTL 应在 300+抖动范围内，实际 {ttl}");
+    assert!(
+        (1..=360).contains(&ttl),
+        "详情 TTL 应在 300+抖动范围内，实际 {ttl}"
+    );
 
     // 直接改数据库不改缓存：读接口仍返回缓存值，证明命中缓存
     sqlx::query("UPDATE books SET title = 'DB Only Title' WHERE id = $1")
@@ -156,7 +179,14 @@ async fn book_detail_cache_invalidation_and_negative_cache(pool: PgPool) {
         .execute(&pool)
         .await
         .unwrap();
-    let cached = json_body(send(&state, get_request(&format!("/api/v1/books/{book_id}"), None)).await).await;
+    let cached = json_body(
+        send(
+            &state,
+            get_request(&format!("/api/v1/books/{book_id}"), None),
+        )
+        .await,
+    )
+    .await;
     assert_eq!(cached["title"], "Cached Book");
 
     // 通过 API 更新：失效旧缓存并回填新值
@@ -172,7 +202,10 @@ async fn book_detail_cache_invalidation_and_negative_cache(pool: PgPool) {
     .await;
     assert_eq!(updated.status(), StatusCode::OK);
     assert_eq!(json_body(updated).await["title"], "Updated Title");
-    let raw = cache::get(&state.redis, &detail_key).await.unwrap().unwrap();
+    let raw = cache::get(&state.redis, &detail_key)
+        .await
+        .unwrap()
+        .unwrap();
     assert!(raw.contains("Updated Title"));
 
     // 删除后缓存被清除；再次读取得到 404，并写入负缓存 "null"（防穿透）
@@ -187,20 +220,39 @@ async fn book_detail_cache_invalidation_and_negative_cache(pool: PgPool) {
     )
     .await;
     assert_eq!(deleted.status(), StatusCode::NO_CONTENT);
-    assert!(cache::get(&state.redis, &detail_key).await.unwrap().is_none());
+    assert!(
+        cache::get(&state.redis, &detail_key)
+            .await
+            .unwrap()
+            .is_none()
+    );
 
-    let missing = send(&state, get_request(&format!("/api/v1/books/{book_id}"), None)).await;
+    let missing = send(
+        &state,
+        get_request(&format!("/api/v1/books/{book_id}"), None),
+    )
+    .await;
     assert_eq!(missing.status(), StatusCode::NOT_FOUND);
     assert_eq!(json_body(missing).await["error"]["code"], "NOT_FOUND");
     assert_eq!(
-        cache::get(&state.redis, &detail_key).await.unwrap().as_deref(),
+        cache::get(&state.redis, &detail_key)
+            .await
+            .unwrap()
+            .as_deref(),
         Some("null")
     );
     let ttl = redis_ttl(&state, &detail_key).await;
-    assert!((1..=60).contains(&ttl), "负缓存 TTL 应为 60 秒以内，实际 {ttl}");
+    assert!(
+        (1..=60).contains(&ttl),
+        "负缓存 TTL 应为 60 秒以内，实际 {ttl}"
+    );
 
     // 第二次 404 直接由负缓存返回
-    let missing_again = send(&state, get_request(&format!("/api/v1/books/{book_id}"), None)).await;
+    let missing_again = send(
+        &state,
+        get_request(&format!("/api/v1/books/{book_id}"), None),
+    )
+    .await;
     assert_eq!(missing_again.status(), StatusCode::NOT_FOUND);
 }
 
@@ -240,10 +292,16 @@ async fn hot_books_orders_by_recent_loans_and_is_cached(pool: PgPool) {
         .map(|b| b["title"].as_str().unwrap())
         .collect();
     assert_eq!(titles, vec!["Hot Book", "Cold Book"]);
-    let raw = cache::get(&state.redis, &key7).await.unwrap().expect("热门榜应写入缓存");
+    let raw = cache::get(&state.redis, &key7)
+        .await
+        .unwrap()
+        .expect("热门榜应写入缓存");
     assert!(raw.contains("Hot Book"));
     let ttl = redis_ttl(&state, &key7).await;
-    assert!((1..=360).contains(&ttl), "热门榜 TTL 应在 300+抖动范围内，实际 {ttl}");
+    assert!(
+        (1..=360).contains(&ttl),
+        "热门榜 TTL 应在 300+抖动范围内，实际 {ttl}"
+    );
 
     // 再借走 Cold Book：两者借阅次数打平，按 id 升序 Cold Book 应排第一
     let borrowed = send(
@@ -259,7 +317,8 @@ async fn hot_books_orders_by_recent_loans_and_is_cached(pool: PgPool) {
     assert_eq!(borrowed.status(), StatusCode::CREATED);
 
     // 缓存未过期：仍然返回旧榜单（允许适度滞后）
-    let cached = json_body(send(&state, get_request("/api/v1/books/hot?limit=7", None)).await).await;
+    let cached =
+        json_body(send(&state, get_request("/api/v1/books/hot?limit=7", None)).await).await;
     assert_eq!(cached[0]["title"], "Hot Book");
 
     // 删除缓存后重新计算，排序反映最新借阅情况
@@ -291,7 +350,11 @@ async fn concurrent_detail_reads_succeed_and_share_cache(pool: PgPool) {
         let state = state.clone();
         let book_id = book_id.clone();
         set.spawn(async move {
-            let response = send(&state, get_request(&format!("/api/v1/books/{book_id}"), None)).await;
+            let response = send(
+                &state,
+                get_request(&format!("/api/v1/books/{book_id}"), None),
+            )
+            .await;
             let status = response.status();
             let body = json_body(response).await;
             (status, body)
@@ -305,7 +368,12 @@ async fn concurrent_detail_reads_succeed_and_share_cache(pool: PgPool) {
         successes += 1;
     }
     assert_eq!(successes, 8);
-    assert!(cache::get(&state.redis, &detail_key).await.unwrap().is_some());
+    assert!(
+        cache::get(&state.redis, &detail_key)
+            .await
+            .unwrap()
+            .is_some()
+    );
 
     // 也验证一下配置读取（避免测试仅依赖 env! 路径的隐式假设）
     let _config: AppConfig = common::load_test_config();

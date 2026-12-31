@@ -55,7 +55,10 @@ pub async fn ping(redis: &ConnectionManager) -> Result<(), redis::RedisError> {
     Ok(())
 }
 
-pub async fn get(redis: &ConnectionManager, key: &str) -> Result<Option<String>, redis::RedisError> {
+pub async fn get(
+    redis: &ConnectionManager,
+    key: &str,
+) -> Result<Option<String>, redis::RedisError> {
     let mut conn = redis.clone();
     let value: Option<String> = conn.get(key).await?;
     Ok(value)
@@ -121,7 +124,10 @@ mod tests {
     #[test]
     fn keys_are_namespaced() {
         let id = Uuid::nil();
-        assert_eq!(book_detail_key(id), "bookhub:book:00000000-0000-0000-0000-000000000000:detail");
+        assert_eq!(
+            book_detail_key(id),
+            "bookhub:book:00000000-0000-0000-0000-000000000000:detail"
+        );
         assert_eq!(hot_books_key(10), "bookhub:books:hot:10");
     }
 }

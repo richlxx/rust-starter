@@ -65,5 +65,10 @@ pub async fn list(
         .push_bind(i64::from(page - 1) * i64::from(page_size));
 
     let items: Vec<AuditLog> = list_qb.build_query_as().fetch_all(pool).await?;
-    Ok(PageResponse { items, total, page, page_size })
+    Ok(PageResponse {
+        items,
+        total,
+        page,
+        page_size,
+    })
 }

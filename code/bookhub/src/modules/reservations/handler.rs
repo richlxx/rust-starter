@@ -75,7 +75,9 @@ pub async fn list_mine(
         user_id: Some(auth.id),
         status: query.status.as_deref(),
     };
-    Ok(Json(service::list_reservations(&state, filter, &query).await?))
+    Ok(Json(
+        service::list_reservations(&state, filter, &query).await?,
+    ))
 }
 
 /// `GET /api/v1/reservations` —— 预约列表（管理员）
@@ -100,5 +102,7 @@ pub async fn admin_list(
         user_id: query.user_id,
         status: query.status.as_deref(),
     };
-    Ok(Json(service::list_reservations(&state, filter, &query).await?))
+    Ok(Json(
+        service::list_reservations(&state, filter, &query).await?,
+    ))
 }

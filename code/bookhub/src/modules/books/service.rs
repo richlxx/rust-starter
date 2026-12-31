@@ -11,13 +11,20 @@ use crate::error::AppError;
 use crate::pagination::PageResponse;
 use crate::state::AppState;
 
-use super::dto::{BookListQuery, BookResponse, CreateBookRequest, HotBooksQuery, UpdateBookRequest};
+use super::dto::{
+    BookListQuery, BookResponse, CreateBookRequest, HotBooksQuery, UpdateBookRequest,
+};
 use super::repo::{self, NewBook};
 
 const MAX_COVER_BYTES: usize = 2 * 1024 * 1024;
 
-pub async fn list(state: &AppState, query: BookListQuery) -> Result<PageResponse<BookResponse>, AppError> {
-    repo::list(&state.db, &query).await.map_err(AppError::Database)
+pub async fn list(
+    state: &AppState,
+    query: BookListQuery,
+) -> Result<PageResponse<BookResponse>, AppError> {
+    repo::list(&state.db, &query)
+        .await
+        .map_err(AppError::Database)
 }
 
 /// 图书详情：cache-aside 读取，带负缓存（防穿透）、重建互斥锁（防击穿）与 TTL 抖动（防雪崩）。
@@ -40,10 +47,14 @@ pub async fn get(state: &AppState, id: Uuid) -> Result<BookResponse, AppError> {
     // 2. 未命中：用 SET NX PX 抢“重建锁”，同一时刻只放一个请求回源
     let lock_key = cache::book_detail_lock_key(id);
     let lock_token = Uuid::new_v4().simple().to_string();
-    let acquired =
-        cache::set_nx_px(&state.redis, &lock_key, &lock_token, cache::CACHE_LOCK_TTL_MS)
-            .await
-            .unwrap_or(false);
+    let acquired = cache::set_nx_px(
+        &state.redis,
+        &lock_key,
+        &lock_token,
+        cache::CACHE_LOCK_TTL_MS,
+    )
+    .await
+    .unwrap_or(false);
 
     if !acquired {
         // 其他请求正在重建：短暂等待后重读缓存，最多 3 次
@@ -86,8 +97,13 @@ pub async fn get(state: &AppState, id: Uuid) -> Result<BookResponse, AppError> {
                 }
             },
             None => {
-                cache::set_ex(&state.redis, &key, cache::MISSING_MARKER, cache::BOOK_MISSING_TTL_SECS)
-                    .await
+                cache::set_ex(
+                    &state.redis,
+                    &key,
+                    cache::MISSING_MARKER,
+                    cache::BOOK_MISSING_TTL_SECS,
+                )
+                .await
             }
         };
         if let Err(err) = fill {
@@ -115,7 +131,8 @@ pub async fn hot(state: &AppState, query: HotBooksQuery) -> Result<Vec<BookRespo
     let books = repo::hot(&state.db, limit).await?;
     match serde_json::to_string(&books) {
         Ok(raw) => {
-            let ttl = cache::jittered_ttl(cache::HOT_BOOKS_TTL_SECS, cache::HOT_BOOKS_TTL_JITTER_SECS);
+            let ttl =
+                cache::jittered_ttl(cache::HOT_BOOKS_TTL_SECS, cache::HOT_BOOKS_TTL_JITTER_SECS);
             if let Err(err) = cache::set_ex(&state.redis, &key, &raw, ttl).await {
                 tracing::warn!(error = ?err, "写入热门图书缓存失败");
             }
@@ -125,7 +142,10 @@ pub async fn hot(state: &AppState, query: HotBooksQuery) -> Result<Vec<BookRespo
     Ok(books)
 }
 
-pub async fn create(state: &AppState, payload: CreateBookRequest) -> Result<BookResponse, AppError> {
+pub async fn create(
+    state: &AppState,
+    payload: CreateBookRequest,
+) -> Result<BookResponse, AppError> {
     payload.validate()?;
     validate_year(payload.published_year)?;
 
@@ -135,7 +155,11 @@ pub async fn create(state: &AppState, payload: CreateBookRequest) -> Result<Book
         &state.db,
         NewBook {
             id,
-            isbn: payload.isbn.as_deref().map(str::trim).filter(|s| !s.is_empty()),
+            isbn: payload
+                .isbn
+                .as_deref()
+                .map(str::trim)
+                .filter(|s| !s.is_empty()),
             title: payload.title.trim(),
             author_id: payload.author_id,
             category_id: payload.category_id,
@@ -194,7 +218,11 @@ pub async fn delete(state: &AppState, id: Uuid) -> Result<(), AppError> {
 }
 
 /// 保存封面：检查大小与文件魔数（不信任扩展名与 Content-Type），随机文件名写入磁盘。
-pub async fn save_cover(state: &AppState, id: Uuid, bytes: &[u8]) -> Result<BookResponse, AppError> {
+pub async fn save_cover(
+    state: &AppState,
+    id: Uuid,
+    bytes: &[u8],
+) -> Result<BookResponse, AppError> {
     if repo::find_view(&state.db, id).await?.is_none() {
         return Err(AppError::NotFound(format!("图书 {id} 不存在")));
     }
@@ -232,7 +260,10 @@ fn validate_year(year: Option<i16>) -> Result<(), AppError> {
     if let Some(year) = year
         && !(1000..=2100).contains(&year)
     {
-        return Err(AppError::bad_request("INVALID_YEAR", "出版年份需在 1000~2100 之间"));
+        return Err(AppError::bad_request(
+            "INVALID_YEAR",
+            "出版年份需在 1000~2100 之间",
+        ));
     }
     Ok(())
 }

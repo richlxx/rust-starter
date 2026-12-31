@@ -24,7 +24,9 @@ pub struct AppState {
 
 impl AppState {
     pub fn new(api_key: impl Into<String>) -> Self {
-        Self { api_key: api_key.into() }
+        Self {
+            api_key: api_key.into(),
+        }
     }
 }
 
@@ -38,12 +40,11 @@ async fn add_powered_by(request: Request, next: Next) -> Response {
 }
 
 /// 带状态的中间件：校验 `x-api-key`，不通过直接返回 401，不再调用下游。
-async fn require_api_key(
-    State(state): State<AppState>,
-    request: Request,
-    next: Next,
-) -> Response {
-    let provided = request.headers().get("x-api-key").and_then(|v| v.to_str().ok());
+async fn require_api_key(State(state): State<AppState>, request: Request, next: Next) -> Response {
+    let provided = request
+        .headers()
+        .get("x-api-key")
+        .and_then(|v| v.to_str().ok());
     if provided != Some(state.api_key.as_str()) {
         return (
             StatusCode::UNAUTHORIZED,
@@ -73,9 +74,13 @@ async fn secret() -> Json<serde_json::Value> {
 
 pub fn app(state: AppState) -> Router {
     // 只对 /secret 生效的路由级中间件
-    let protected = Router::new()
-        .route("/secret", get(secret))
-        .route_layer(middleware::from_fn_with_state(state.clone(), require_api_key));
+    let protected =
+        Router::new()
+            .route("/secret", get(secret))
+            .route_layer(middleware::from_fn_with_state(
+                state.clone(),
+                require_api_key,
+            ));
 
     Router::new()
         .route("/health", get(health))

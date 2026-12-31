@@ -18,7 +18,9 @@ pub fn connect(config: &DatabaseSection) -> Result<PgPool, sqlx::Error> {
 
 /// 连通性检查（就绪探针使用）。
 pub async fn ping(pool: &PgPool) -> Result<(), sqlx::Error> {
-    sqlx::query_scalar::<_, i32>("SELECT 1").fetch_one(pool).await?;
+    sqlx::query_scalar::<_, i32>("SELECT 1")
+        .fetch_one(pool)
+        .await?;
     Ok(())
 }
 

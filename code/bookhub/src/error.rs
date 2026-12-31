@@ -66,19 +66,31 @@ pub enum AppError {
 
 impl AppError {
     pub fn bad_request(code: &'static str, message: impl Into<String>) -> Self {
-        Self::BadRequest { code, message: message.into() }
+        Self::BadRequest {
+            code,
+            message: message.into(),
+        }
     }
 
     pub fn unauthorized(code: &'static str, message: impl Into<String>) -> Self {
-        Self::Unauthorized { code, message: message.into() }
+        Self::Unauthorized {
+            code,
+            message: message.into(),
+        }
     }
 
     pub fn forbidden(code: &'static str, message: impl Into<String>) -> Self {
-        Self::Forbidden { code, message: message.into() }
+        Self::Forbidden {
+            code,
+            message: message.into(),
+        }
     }
 
     pub fn conflict(code: &'static str, message: impl Into<String>) -> Self {
-        Self::Conflict { code, message: message.into() }
+        Self::Conflict {
+            code,
+            message: message.into(),
+        }
     }
 }
 
@@ -91,7 +103,9 @@ impl IntoResponse for AppError {
                 "请求参数校验失败".to_owned(),
                 Some(validation_details(&errors)),
             ),
-            AppError::BadRequest { code, message } => (StatusCode::BAD_REQUEST, code, message, None),
+            AppError::BadRequest { code, message } => {
+                (StatusCode::BAD_REQUEST, code, message, None)
+            }
             AppError::Unauthorized { code, message } => {
                 (StatusCode::UNAUTHORIZED, code, message, None)
             }
@@ -160,7 +174,9 @@ mod tests {
     }
 
     async fn body_json(response: Response) -> Value {
-        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+            .await
+            .unwrap();
         serde_json::from_slice(&bytes).unwrap()
     }
 
@@ -193,6 +209,9 @@ mod tests {
 
         let not_found = AppError::NotFound("图书 42 不存在".into()).into_response();
         assert_eq!(not_found.status(), StatusCode::NOT_FOUND);
-        assert_eq!(body_json(not_found).await["error"]["message"], "图书 42 不存在");
+        assert_eq!(
+            body_json(not_found).await["error"]["message"],
+            "图书 42 不存在"
+        );
     }
 }

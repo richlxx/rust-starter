@@ -39,7 +39,11 @@ pub struct ShelfMarker;
 impl Book {
     /// 关联函数（没有 `self`），充当构造器；`impl Into<String>` 接受 `&str` 或 `String`。
     pub fn new(title: impl Into<String>, author: impl Into<String>, pages: u32) -> Self {
-        Self { title: title.into(), author: author.into(), pages }
+        Self {
+            title: title.into(),
+            author: author.into(),
+            pages,
+        }
     }
 
     /// `&self`：只读方法，不取得所有权。
@@ -118,7 +122,10 @@ pub trait Summary {
 
 impl Summary for Book {
     fn summarize(&self) -> String {
-        format!("{} 写了《{}》，共 {} 页。", self.author, self.title, self.pages)
+        format!(
+            "{} 写了《{}》，共 {} 页。",
+            self.author, self.title, self.pages
+        )
     }
 }
 

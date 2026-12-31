@@ -27,7 +27,9 @@ fn json_request(method: Method, uri: &str, body: Value) -> Request<Body> {
 }
 
 async fn body_json(response: Response) -> Value {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     serde_json::from_slice(&bytes).unwrap()
 }
 
@@ -51,11 +53,23 @@ async fn assert_error(
     );
 
     let body = body_json(response).await;
-    let error = body.get("error").and_then(Value::as_object).expect("缺少 error 对象");
-    assert_eq!(error.get("code").and_then(Value::as_str), Some(expected_code));
-    let message = error.get("message").and_then(Value::as_str).unwrap_or_default();
+    let error = body
+        .get("error")
+        .and_then(Value::as_object)
+        .expect("缺少 error 对象");
+    assert_eq!(
+        error.get("code").and_then(Value::as_str),
+        Some(expected_code)
+    );
+    let message = error
+        .get("message")
+        .and_then(Value::as_str)
+        .unwrap_or_default();
     assert!(!message.is_empty(), "错误 message 不应为空");
-    assert!(error.contains_key("details"), "错误信封必须包含 details 字段（可为 null）");
+    assert!(
+        error.contains_key("details"),
+        "错误信封必须包含 details 字段（可为 null）"
+    );
     body
 }
 
@@ -74,9 +88,17 @@ async fn validation_error_has_structured_details(pool: PgPool) {
         "VALIDATION_ERROR",
     )
     .await;
-    let details = body["error"]["details"].as_object().expect("校验错误应提供 details");
-    assert!(details.contains_key("password"), "details 应包含 password 字段错误");
-    assert!(details.contains_key("email"), "details 应包含 email 字段错误");
+    let details = body["error"]["details"]
+        .as_object()
+        .expect("校验错误应提供 details");
+    assert!(
+        details.contains_key("password"),
+        "details 应包含 password 字段错误"
+    );
+    assert!(
+        details.contains_key("email"),
+        "details 应包含 email 字段错误"
+    );
 }
 
 #[sqlx::test]
@@ -160,7 +182,10 @@ async fn forbidden_admin_route_uses_uniform_envelope(pool: PgPool) {
         ),
     )
     .await;
-    let token = body_json(login).await["access_token"].as_str().unwrap().to_owned();
+    let token = body_json(login).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
 
     assert_error(
         &state,

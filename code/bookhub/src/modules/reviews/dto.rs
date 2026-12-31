@@ -44,7 +44,10 @@ fn default_page_size() -> u32 {
 
 impl ReviewListQuery {
     pub fn pagination(&self) -> PageQuery {
-        PageQuery { page: self.page, page_size: self.page_size }
+        PageQuery {
+            page: self.page,
+            page_size: self.page_size,
+        }
     }
 }
 

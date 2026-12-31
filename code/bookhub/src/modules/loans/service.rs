@@ -38,7 +38,10 @@ pub async fn borrow_book(
     }
 
     if !repo::book_exists(&mut tx, payload.book_id).await? {
-        return Err(AppError::NotFound(format!("图书 {} 不存在", payload.book_id)));
+        return Err(AppError::NotFound(format!(
+            "图书 {} 不存在",
+            payload.book_id
+        )));
     }
 
     // 4. 业务规则检查
@@ -56,19 +59,21 @@ pub async fn borrow_book(
         ));
     }
     if repo::has_open_loan_for_book(&mut tx, user_id, payload.book_id).await? {
-        return Err(AppError::conflict("ALREADY_BORROWED", "你已借阅这本书且尚未归还"));
+        return Err(AppError::conflict(
+            "ALREADY_BORROWED",
+            "你已借阅这本书且尚未归还",
+        ));
     }
 
     // 5. 预约优先权：先在图书锁下清理过期的待取预约，再判断副本是否被预约预留
     reservations_repo::expire_overdue_ready(&mut tx, payload.book_id).await?;
     let own_ready =
-        reservations_repo::find_ready_for_user_for_update(&mut tx, payload.book_id, user_id).await?;
+        reservations_repo::find_ready_for_user_for_update(&mut tx, payload.book_id, user_id)
+            .await?;
     if own_ready.is_none() {
         // 非预约持有人：可借副本必须多于未过期的 ready 预约数，否则副本已被预留
-        let available =
-            reservations_repo::count_available_copies(&mut tx, payload.book_id).await?;
-        let active_ready =
-            reservations_repo::count_active_ready(&mut tx, payload.book_id).await?;
+        let available = reservations_repo::count_available_copies(&mut tx, payload.book_id).await?;
+        let active_ready = reservations_repo::count_active_ready(&mut tx, payload.book_id).await?;
         if active_ready > 0 && available <= active_ready {
             return Err(AppError::conflict(
                 "BOOK_RESERVED",
@@ -106,7 +111,11 @@ pub async fn borrow_book(
     cache::invalidate_book(&state.redis, payload.book_id).await;
     crate::metrics::inc_loans_created();
 
-    Ok(LoanResponse::from_record(record, loan_cfg.daily_fine_cents, Utc::now()))
+    Ok(LoanResponse::from_record(
+        record,
+        loan_cfg.daily_fine_cents,
+        Utc::now(),
+    ))
 }
 
 /// 还书：本人或管理员可操作；逾期罚金在归还时结算。
@@ -149,7 +158,11 @@ pub async fn return_loan(
     cache::invalidate_book(&state.redis, loan.book_id).await;
     crate::metrics::inc_loans_returned();
 
-    Ok(LoanResponse::from_record(record, loan_cfg.daily_fine_cents, returned_at))
+    Ok(LoanResponse::from_record(
+        record,
+        loan_cfg.daily_fine_cents,
+        returned_at,
+    ))
 }
 
 /// 续借：未逾期、未达续借上限，且在借记录加行锁后延长到期时间。
@@ -168,10 +181,16 @@ pub async fn renew_loan(
         return Err(AppError::forbidden("FORBIDDEN", "只能续借自己的借阅"));
     }
     if loan.status == "returned" {
-        return Err(AppError::conflict("LOAN_ALREADY_RETURNED", "已归还的借阅不能续借"));
+        return Err(AppError::conflict(
+            "LOAN_ALREADY_RETURNED",
+            "已归还的借阅不能续借",
+        ));
     }
     if loan.due_at <= Utc::now() {
-        return Err(AppError::conflict("LOAN_OVERDUE", "借阅已逾期，不能续借，请先归还"));
+        return Err(AppError::conflict(
+            "LOAN_OVERDUE",
+            "借阅已逾期，不能续借，请先归还",
+        ));
     }
     if loan.renew_count >= loan_cfg.max_renews {
         return Err(AppError::conflict(
@@ -196,7 +215,11 @@ pub async fn renew_loan(
         .ok_or_else(|| AppError::Internal(anyhow::anyhow!("借阅记录 {loan_id} 在续借后消失")))?;
     tx.commit().await?;
 
-    Ok(LoanResponse::from_record(record, loan_cfg.daily_fine_cents, Utc::now()))
+    Ok(LoanResponse::from_record(
+        record,
+        loan_cfg.daily_fine_cents,
+        Utc::now(),
+    ))
 }
 
 /// 借阅列表（"我的借阅" 与管理员列表共用）。

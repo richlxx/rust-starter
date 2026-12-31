@@ -13,8 +13,14 @@ fn main() {
     let _marker = ch04_types::ShelfMarker;
 
     let events = vec![
-        LibraryEvent::Added { id: 1, title: book.title.clone() },
-        LibraryEvent::Borrowed { id: 1, by: "kai".into() },
+        LibraryEvent::Added {
+            id: 1,
+            title: book.title.clone(),
+        },
+        LibraryEvent::Borrowed {
+            id: 1,
+            by: "kai".into(),
+        },
         LibraryEvent::Returned(1),
         LibraryEvent::Closed,
     ];

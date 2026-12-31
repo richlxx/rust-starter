@@ -48,7 +48,9 @@ fn delete_request(uri: &str, token: &str) -> Request<Body> {
 }
 
 async fn json_body(response: Response) -> serde_json::Value {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     serde_json::from_slice(&bytes).unwrap()
 }
 
@@ -76,7 +78,10 @@ async fn register_and_login(state: &AppState, username: &str) -> String {
     )
     .await;
     assert_eq!(login.status(), StatusCode::OK);
-    json_body(login).await["access_token"].as_str().unwrap().to_owned()
+    json_body(login).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }
 
 async fn admin_token(state: &AppState, pool: &PgPool) -> String {
@@ -96,7 +101,10 @@ async fn admin_token(state: &AppState, pool: &PgPool) -> String {
     )
     .await;
     assert_eq!(login.status(), StatusCode::OK);
-    json_body(login).await["access_token"].as_str().unwrap().to_owned()
+    json_body(login).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }
 
 async fn create_book(state: &AppState, admin: &str, title: &str) -> String {
@@ -128,7 +136,14 @@ async fn create_book(state: &AppState, admin: &str, title: &str) -> String {
 }
 
 async fn book_rating(state: &AppState, book_id: &str) -> (f64, i64) {
-    let body = json_body(send(state, get_request(&format!("/api/v1/books/{book_id}"), None)).await).await;
+    let body = json_body(
+        send(
+            state,
+            get_request(&format!("/api/v1/books/{book_id}"), None),
+        )
+        .await,
+    )
+    .await;
     (
         body["rating_avg"].as_f64().unwrap(),
         body["rating_count"].as_i64().unwrap(),
@@ -175,7 +190,10 @@ async fn review_crud_updates_book_rating(pool: PgPool) {
     )
     .await;
     assert_eq!(duplicate.status(), StatusCode::CONFLICT);
-    assert_eq!(json_body(duplicate).await["error"]["code"], "ALREADY_REVIEWED");
+    assert_eq!(
+        json_body(duplicate).await["error"]["code"],
+        "ALREADY_REVIEWED"
+    );
 
     // bob 打 3 分：评分均值 (5+3)/2 = 4.0
     let bob_review = send(
@@ -189,12 +207,19 @@ async fn review_crud_updates_book_rating(pool: PgPool) {
     )
     .await;
     assert_eq!(bob_review.status(), StatusCode::CREATED);
-    let bob_review_id = json_body(bob_review).await["id"].as_str().unwrap().to_owned();
+    let bob_review_id = json_body(bob_review).await["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
     assert_eq!(book_rating(&state, &book_id).await, (4.0, 2));
 
     // 公开列表：最新在前
     let list = json_body(
-        send(&state, get_request(&format!("/api/v1/books/{book_id}/reviews"), None)).await,
+        send(
+            &state,
+            get_request(&format!("/api/v1/books/{book_id}/reviews"), None),
+        )
+        .await,
     )
     .await;
     assert_eq!(list["total"], 2);
@@ -298,7 +323,10 @@ async fn review_validation_and_permissions(pool: PgPool) {
         )
         .await;
         assert_eq!(invalid.status(), StatusCode::BAD_REQUEST);
-        assert_eq!(json_body(invalid).await["error"]["code"], "VALIDATION_ERROR");
+        assert_eq!(
+            json_body(invalid).await["error"]["code"],
+            "VALIDATION_ERROR"
+        );
     }
 
     // 内容超长 → 400
@@ -330,7 +358,10 @@ async fn review_validation_and_permissions(pool: PgPool) {
     // 列表：图书不存在 → 404
     let missing_list = send(
         &state,
-        get_request(&format!("/api/v1/books/{}/reviews", uuid::Uuid::now_v7()), None),
+        get_request(
+            &format!("/api/v1/books/{}/reviews", uuid::Uuid::now_v7()),
+            None,
+        ),
     )
     .await;
     assert_eq!(missing_list.status(), StatusCode::NOT_FOUND);

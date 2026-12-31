@@ -8,7 +8,9 @@ use crate::error::AppError;
 use crate::pagination::PageResponse;
 use crate::state::AppState;
 
-use super::dto::{BookListQuery, BookResponse, CreateBookRequest, HotBooksQuery, UpdateBookRequest};
+use super::dto::{
+    BookListQuery, BookResponse, CreateBookRequest, HotBooksQuery, UpdateBookRequest,
+};
 use super::service;
 
 /// `GET /api/v1/books?keyword=&author_id=&category_id=&sort=&page=&page_size=`
@@ -146,18 +148,15 @@ pub async fn upload_cover(
     Path(id): Path<Uuid>,
     mut multipart: Multipart,
 ) -> Result<Json<BookResponse>, AppError> {
-    while let Some(field) = multipart
-        .next_field()
-        .await
-        .map_err(|err| AppError::bad_request("INVALID_MULTIPART", format!("解析上传内容失败: {err}")))?
-    {
+    while let Some(field) = multipart.next_field().await.map_err(|err| {
+        AppError::bad_request("INVALID_MULTIPART", format!("解析上传内容失败: {err}"))
+    })? {
         if field.name() != Some("file") {
             continue;
         }
-        let bytes = field
-            .bytes()
-            .await
-            .map_err(|err| AppError::bad_request("INVALID_MULTIPART", format!("读取上传内容失败: {err}")))?;
+        let bytes = field.bytes().await.map_err(|err| {
+            AppError::bad_request("INVALID_MULTIPART", format!("读取上传内容失败: {err}"))
+        })?;
         let book = service::save_cover(&state, id, &bytes).await?;
         return Ok(Json(book));
     }

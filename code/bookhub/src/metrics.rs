@@ -37,21 +37,21 @@ impl Metrics {
         let registry = Registry::new();
 
         let http_requests_total = IntCounterVec::new(
-            Opts::new("http_requests_total", "HTTP 请求总数（按方法、路由模板、状态码）")
-                .namespace("bookhub"),
+            Opts::new(
+                "http_requests_total",
+                "HTTP 请求总数（按方法、路由模板、状态码）",
+            )
+            .namespace("bookhub"),
             &["method", "path", "status"],
         )
         .expect("注册 http_requests_total 失败");
 
         let http_request_duration_seconds = HistogramVec::new(
-            HistogramOpts::new(
-                "http_request_duration_seconds",
-                "HTTP 请求处理耗时（秒）",
-            )
-            .namespace("bookhub")
-            .buckets(vec![
-                0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0,
-            ]),
+            HistogramOpts::new("http_request_duration_seconds", "HTTP 请求处理耗时（秒）")
+                .namespace("bookhub")
+                .buckets(vec![
+                    0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1.0, 2.5, 5.0, 10.0,
+                ]),
             &["method", "path"],
         )
         .expect("注册 http_request_duration_seconds 失败");
@@ -143,5 +143,8 @@ pub async fn middleware(request: Request<Body>, next: Next) -> Response<Body> {
 
 /// `GET /metrics` 处理函数（不做鉴权，生产环境应只在内网 / 监控网段暴露）。
 pub async fn handler() -> impl axum::response::IntoResponse {
-    ([(header::CONTENT_TYPE, METRICS_CONTENT_TYPE)], metrics().render())
+    (
+        [(header::CONTENT_TYPE, METRICS_CONTENT_TYPE)],
+        metrics().render(),
+    )
 }

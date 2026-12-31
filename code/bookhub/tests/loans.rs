@@ -49,7 +49,9 @@ fn post_empty(uri: &str, token: &str) -> Request<Body> {
 }
 
 async fn json_body(response: Response) -> serde_json::Value {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     serde_json::from_slice(&bytes).unwrap()
 }
 
@@ -77,7 +79,10 @@ async fn register_and_login(state: &AppState, username: &str) -> String {
     )
     .await;
     assert_eq!(login.status(), StatusCode::OK);
-    json_body(login).await["access_token"].as_str().unwrap().to_owned()
+    json_body(login).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }
 
 async fn admin_token(state: &AppState, pool: &PgPool) -> String {
@@ -97,7 +102,10 @@ async fn admin_token(state: &AppState, pool: &PgPool) -> String {
     )
     .await;
     assert_eq!(login.status(), StatusCode::OK);
-    json_body(login).await["access_token"].as_str().unwrap().to_owned()
+    json_body(login).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }
 
 async fn create_author(state: &AppState, admin: &str, name: &str) -> String {
@@ -141,7 +149,12 @@ async fn add_copy(state: &AppState, admin: &str, book_id: &str, barcode: &str) -
         ),
     )
     .await;
-    assert_eq!(response.status(), StatusCode::CREATED, "入库失败: {}", response.status());
+    assert_eq!(
+        response.status(),
+        StatusCode::CREATED,
+        "入库失败: {}",
+        response.status()
+    );
     json_body(response).await["id"].as_str().unwrap().to_owned()
 }
 
@@ -206,17 +219,29 @@ async fn borrow_and_return_lifecycle(pool: PgPool) {
     let loan_id = loan["id"].as_str().unwrap().to_owned();
 
     // 借出后书的可借副本数变为 0
-    let book = json_body(send(&state, get_request(&format!("/api/v1/books/{book_id}"), None)).await).await;
+    let book = json_body(
+        send(
+            &state,
+            get_request(&format!("/api/v1/books/{book_id}"), None),
+        )
+        .await,
+    )
+    .await;
     assert_eq!(book["available_copies"], 0);
 
     // 我的借阅
-    let mine = json_body(send(&state, get_request("/api/v1/users/me/loans", Some(&member))).await).await;
+    let mine =
+        json_body(send(&state, get_request("/api/v1/users/me/loans", Some(&member))).await).await;
     assert_eq!(mine["total"], 1);
     assert_eq!(mine["items"][0]["id"], loan_id);
 
     // 管理员列表可按状态过滤
     let admin_list = json_body(
-        send(&state, get_request("/api/v1/loans?status=active", Some(&admin))).await,
+        send(
+            &state,
+            get_request("/api/v1/loans?status=active", Some(&admin)),
+        )
+        .await,
     )
     .await;
     assert_eq!(admin_list["total"], 1);
@@ -226,12 +251,20 @@ async fn borrow_and_return_lifecycle(pool: PgPool) {
     assert_eq!(forbidden.status(), StatusCode::FORBIDDEN);
 
     // 其他用户不能归还别人的借阅
-    let other_return = send(&state, post_empty(&format!("/api/v1/loans/{loan_id}/return"), &other)).await;
+    let other_return = send(
+        &state,
+        post_empty(&format!("/api/v1/loans/{loan_id}/return"), &other),
+    )
+    .await;
     assert_eq!(other_return.status(), StatusCode::FORBIDDEN);
     assert_eq!(json_body(other_return).await["error"]["code"], "FORBIDDEN");
 
     // 本人归还
-    let returned = send(&state, post_empty(&format!("/api/v1/loans/{loan_id}/return"), &member)).await;
+    let returned = send(
+        &state,
+        post_empty(&format!("/api/v1/loans/{loan_id}/return"), &member),
+    )
+    .await;
     assert_eq!(returned.status(), StatusCode::OK);
     let returned = json_body(returned).await;
     assert_eq!(returned["status"], "returned");
@@ -241,18 +274,36 @@ async fn borrow_and_return_lifecycle(pool: PgPool) {
     assert_eq!(returned["is_overdue"], false);
 
     // 重复归还 → 409
-    let again = send(&state, post_empty(&format!("/api/v1/loans/{loan_id}/return"), &member)).await;
+    let again = send(
+        &state,
+        post_empty(&format!("/api/v1/loans/{loan_id}/return"), &member),
+    )
+    .await;
     assert_eq!(again.status(), StatusCode::CONFLICT);
-    assert_eq!(json_body(again).await["error"]["code"], "LOAN_ALREADY_RETURNED");
+    assert_eq!(
+        json_body(again).await["error"]["code"],
+        "LOAN_ALREADY_RETURNED"
+    );
 
     // 副本回到可借池
-    let book = json_body(send(&state, get_request(&format!("/api/v1/books/{book_id}"), None)).await).await;
+    let book = json_body(
+        send(
+            &state,
+            get_request(&format!("/api/v1/books/{book_id}"), None),
+        )
+        .await,
+    )
+    .await;
     assert_eq!(book["available_copies"], 1);
 
     // 管理员也可以代为归还
     let second = json_body(borrow(&state, &other, &book_id).await).await;
     let second_id = second["id"].as_str().unwrap();
-    let admin_return = send(&state, post_empty(&format!("/api/v1/loans/{second_id}/return"), &admin)).await;
+    let admin_return = send(
+        &state,
+        post_empty(&format!("/api/v1/loans/{second_id}/return"), &admin),
+    )
+    .await;
     assert_eq!(admin_return.status(), StatusCode::OK);
 }
 
@@ -294,7 +345,11 @@ async fn concurrent_borrows_never_exceed_copies(pool: PgPool) {
 
     assert_eq!(succeeded_copies.len(), 3, "3 个副本应恰好借出 3 次");
     assert_eq!(conflict_codes.len(), 7);
-    assert!(conflict_codes.iter().all(|code| code == "NO_AVAILABLE_COPY"));
+    assert!(
+        conflict_codes
+            .iter()
+            .all(|code| code == "NO_AVAILABLE_COPY")
+    );
 
     // 三个成功请求拿到的是三个不同的副本
     succeeded_copies.sort();
@@ -311,7 +366,14 @@ async fn concurrent_borrows_never_exceed_copies(pool: PgPool) {
     .unwrap();
     assert_eq!(open_loans, 3);
 
-    let book = json_body(send(&state, get_request(&format!("/api/v1/books/{book_id}"), None)).await).await;
+    let book = json_body(
+        send(
+            &state,
+            get_request(&format!("/api/v1/books/{book_id}"), None),
+        )
+        .await,
+    )
+    .await;
     assert_eq!(book["available_copies"], 0);
 }
 
@@ -335,7 +397,10 @@ async fn borrow_rules_limit_duplicate_and_overdue(pool: PgPool) {
 
     let duplicate = borrow(&state, &member, &books[0]).await;
     assert_eq!(duplicate.status(), StatusCode::CONFLICT);
-    assert_eq!(json_body(duplicate).await["error"]["code"], "ALREADY_BORROWED");
+    assert_eq!(
+        json_body(duplicate).await["error"]["code"],
+        "ALREADY_BORROWED"
+    );
 
     // 借满 5 本（配置 max_active_loans = 5）
     let mut second_loan_id = String::new();
@@ -350,7 +415,10 @@ async fn borrow_rules_limit_duplicate_and_overdue(pool: PgPool) {
     // 第 6 本 → 超出上限
     let limit = borrow(&state, &member, &books[5]).await;
     assert_eq!(limit.status(), StatusCode::CONFLICT);
-    assert_eq!(json_body(limit).await["error"]["code"], "LOAN_LIMIT_EXCEEDED");
+    assert_eq!(
+        json_body(limit).await["error"]["code"],
+        "LOAN_LIMIT_EXCEEDED"
+    );
 
     // 把第 1 笔借阅改为逾期两天半（留出时钟偏差余量，向上取整稳定为 3 天）
     sqlx::query(
@@ -362,16 +430,27 @@ async fn borrow_rules_limit_duplicate_and_overdue(pool: PgPool) {
     .unwrap();
 
     // 归还一本正常的（释放额度），再借第 6 本 → 因存在逾期被拒绝
-    let returned = send(&state, post_empty(&format!("/api/v1/loans/{second_loan_id}/return"), &member)).await;
+    let returned = send(
+        &state,
+        post_empty(&format!("/api/v1/loans/{second_loan_id}/return"), &member),
+    )
+    .await;
     assert_eq!(returned.status(), StatusCode::OK);
 
     let blocked = borrow(&state, &member, &books[5]).await;
     assert_eq!(blocked.status(), StatusCode::CONFLICT);
-    assert_eq!(json_body(blocked).await["error"]["code"], "OVERDUE_LOANS_EXIST");
+    assert_eq!(
+        json_body(blocked).await["error"]["code"],
+        "OVERDUE_LOANS_EXIST"
+    );
 
     // 逾期列表实时显示逾期状态与罚金（逾期 2.5 天 → 向上取整 3 天 → 300 分）
     let overdue = json_body(
-        send(&state, get_request("/api/v1/users/me/loans?status=overdue", Some(&member))).await,
+        send(
+            &state,
+            get_request("/api/v1/users/me/loans?status=overdue", Some(&member)),
+        )
+        .await,
     )
     .await;
     assert_eq!(overdue["total"], 1);
@@ -379,7 +458,11 @@ async fn borrow_rules_limit_duplicate_and_overdue(pool: PgPool) {
     assert_eq!(overdue["items"][0]["current_fine_cents"], 300);
 
     // 归还逾期借阅：结算罚金 300 分
-    let returned = send(&state, post_empty(&format!("/api/v1/loans/{first_loan_id}/return"), &member)).await;
+    let returned = send(
+        &state,
+        post_empty(&format!("/api/v1/loans/{first_loan_id}/return"), &member),
+    )
+    .await;
     assert_eq!(returned.status(), StatusCode::OK);
     let returned = json_body(returned).await;
     assert_eq!(returned["status"], "returned");
@@ -405,26 +488,55 @@ async fn renew_rules_and_limit(pool: PgPool) {
     let original_due = parse_ts(&loan["due_at"]);
 
     // 别人不能续借
-    let forbidden = send(&state, post_empty(&format!("/api/v1/loans/{loan_id}/renew"), &other)).await;
+    let forbidden = send(
+        &state,
+        post_empty(&format!("/api/v1/loans/{loan_id}/renew"), &other),
+    )
+    .await;
     assert_eq!(forbidden.status(), StatusCode::FORBIDDEN);
 
     // 第一次续借成功：到期时间 +30 天
-    let renewed = send(&state, post_empty(&format!("/api/v1/loans/{loan_id}/renew"), &member)).await;
+    let renewed = send(
+        &state,
+        post_empty(&format!("/api/v1/loans/{loan_id}/renew"), &member),
+    )
+    .await;
     assert_eq!(renewed.status(), StatusCode::OK);
     let renewed = json_body(renewed).await;
     assert_eq!(renewed["renew_count"], 1);
-    assert_eq!(parse_ts(&renewed["due_at"]) - original_due, TimeDelta::days(30));
+    assert_eq!(
+        parse_ts(&renewed["due_at"]) - original_due,
+        TimeDelta::days(30)
+    );
 
     // 第二次续借超过 max_renews = 1
-    let again = send(&state, post_empty(&format!("/api/v1/loans/{loan_id}/renew"), &member)).await;
+    let again = send(
+        &state,
+        post_empty(&format!("/api/v1/loans/{loan_id}/renew"), &member),
+    )
+    .await;
     assert_eq!(again.status(), StatusCode::CONFLICT);
-    assert_eq!(json_body(again).await["error"]["code"], "RENEW_LIMIT_REACHED");
+    assert_eq!(
+        json_body(again).await["error"]["code"],
+        "RENEW_LIMIT_REACHED"
+    );
 
     // 已归还的借阅不能续借
-    let _ = send(&state, post_empty(&format!("/api/v1/loans/{loan_id}/return"), &member)).await;
-    let returned_renew = send(&state, post_empty(&format!("/api/v1/loans/{loan_id}/renew"), &member)).await;
+    let _ = send(
+        &state,
+        post_empty(&format!("/api/v1/loans/{loan_id}/return"), &member),
+    )
+    .await;
+    let returned_renew = send(
+        &state,
+        post_empty(&format!("/api/v1/loans/{loan_id}/renew"), &member),
+    )
+    .await;
     assert_eq!(returned_renew.status(), StatusCode::CONFLICT);
-    assert_eq!(json_body(returned_renew).await["error"]["code"], "LOAN_ALREADY_RETURNED");
+    assert_eq!(
+        json_body(returned_renew).await["error"]["code"],
+        "LOAN_ALREADY_RETURNED"
+    );
 
     // 已逾期（仍在借期内记录）不能续借
     let second = json_body(borrow(&state, &member, &book_id).await).await;
@@ -434,9 +546,16 @@ async fn renew_rules_and_limit(pool: PgPool) {
         .execute(&pool)
         .await
         .unwrap();
-    let overdue_renew = send(&state, post_empty(&format!("/api/v1/loans/{second_id}/renew"), &member)).await;
+    let overdue_renew = send(
+        &state,
+        post_empty(&format!("/api/v1/loans/{second_id}/renew"), &member),
+    )
+    .await;
     assert_eq!(overdue_renew.status(), StatusCode::CONFLICT);
-    assert_eq!(json_body(overdue_renew).await["error"]["code"], "LOAN_OVERDUE");
+    assert_eq!(
+        json_body(overdue_renew).await["error"]["code"],
+        "LOAN_OVERDUE"
+    );
 }
 
 #[sqlx::test]
@@ -473,7 +592,10 @@ async fn copy_management_and_status_rules(pool: PgPool) {
     )
     .await;
     assert_eq!(invalid.status(), StatusCode::BAD_REQUEST);
-    assert_eq!(json_body(invalid).await["error"]["code"], "VALIDATION_ERROR");
+    assert_eq!(
+        json_body(invalid).await["error"]["code"],
+        "VALIDATION_ERROR"
+    );
 
     let copy = send(
         &state,
@@ -519,7 +641,11 @@ async fn copy_management_and_status_rules(pool: PgPool) {
 
     // 管理员查看副本列表
     let list = json_body(
-        send(&state, get_request(&format!("/api/v1/books/{book_id}/copies"), Some(&admin))).await,
+        send(
+            &state,
+            get_request(&format!("/api/v1/books/{book_id}/copies"), Some(&admin)),
+        )
+        .await,
     )
     .await;
     assert_eq!(list.as_array().unwrap().len(), 1);
@@ -558,7 +684,11 @@ async fn copy_management_and_status_rules(pool: PgPool) {
     assert_eq!(body["error"]["code"], "COPY_HAS_OPEN_LOAN");
 
     // 归还后可以标记为维修，再恢复可借
-    let _ = send(&state, post_empty(&format!("/api/v1/loans/{loan_id}/return"), &member)).await;
+    let _ = send(
+        &state,
+        post_empty(&format!("/api/v1/loans/{loan_id}/return"), &member),
+    )
+    .await;
     let (status, body) = patch("repair").await;
     assert_eq!(status, StatusCode::OK);
     assert_eq!(body["status"], "repair");
@@ -613,7 +743,10 @@ async fn borrow_permissions_and_validation(pool: PgPool) {
     )
     .await;
     assert_eq!(bad_filter.status(), StatusCode::BAD_REQUEST);
-    assert_eq!(json_body(bad_filter).await["error"]["code"], "INVALID_STATUS");
+    assert_eq!(
+        json_body(bad_filter).await["error"]["code"],
+        "INVALID_STATUS"
+    );
 
     // 令牌签发后账号被禁用 → 403 USER_DISABLED
     sqlx::query("UPDATE users SET status = 'disabled' WHERE username = 'grace'")

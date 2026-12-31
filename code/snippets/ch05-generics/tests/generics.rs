@@ -41,6 +41,8 @@ fn result_and_question_mark() {
     assert_eq!(parse_score("-1"), Err(ScoreError::OutOfRange(-1)));
     assert_eq!(
         parse_score("abc"),
-        Err(ScoreError::NotANumber { input: "abc".to_string() })
+        Err(ScoreError::NotANumber {
+            input: "abc".to_string()
+        })
     );
 }

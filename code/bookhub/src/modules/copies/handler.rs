@@ -77,5 +77,7 @@ pub async fn update_status(
     Path(id): Path<Uuid>,
     Json(payload): Json<UpdateCopyStatusRequest>,
 ) -> Result<Json<CopyResponse>, AppError> {
-    Ok(Json(service::update_status(&state, id, payload).await?.into()))
+    Ok(Json(
+        service::update_status(&state, id, payload).await?.into(),
+    ))
 }

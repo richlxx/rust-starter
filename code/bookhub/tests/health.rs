@@ -8,14 +8,21 @@ use sqlx::PgPool;
 use tower::ServiceExt;
 
 async fn json_body(response: axum::response::Response) -> serde_json::Value {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     serde_json::from_slice(&bytes).unwrap()
 }
 
 #[tokio::test]
 async fn live_health_check_returns_ok() {
     let response = build_router(test_state().await)
-        .oneshot(Request::builder().uri("/health/live").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri("/health/live")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
@@ -28,7 +35,12 @@ async fn live_health_check_returns_ok() {
 #[sqlx::test]
 async fn ready_returns_ok_when_dependencies_are_up(pool: PgPool) {
     let response = build_router(test_state_with(pool).await)
-        .oneshot(Request::builder().uri("/health/ready").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri("/health/ready")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
@@ -45,7 +57,12 @@ async fn ready_returns_503_when_database_is_unreachable() {
         .connect_lazy("postgres://bookhub:bookhub@127.0.0.1:1/bookhub")
         .unwrap();
     let response = build_router(test_state_with(pool).await)
-        .oneshot(Request::builder().uri("/health/ready").body(Body::empty()).unwrap())
+        .oneshot(
+            Request::builder()
+                .uri("/health/ready")
+                .body(Body::empty())
+                .unwrap(),
+        )
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);

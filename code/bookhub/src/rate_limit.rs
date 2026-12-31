@@ -11,8 +11,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use axum::Json;
 use axum::extract::{Request, State};
-use axum::http::header::{AUTHORIZATION, HeaderMap, HeaderName, HeaderValue, RETRY_AFTER};
 use axum::http::StatusCode;
+use axum::http::header::{AUTHORIZATION, HeaderMap, HeaderName, HeaderValue, RETRY_AFTER};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use serde_json::json;
@@ -204,13 +204,19 @@ mod tests {
 
     #[test]
     fn key_includes_scope_and_identity() {
-        assert_eq!(rate_limit_key("auth", "ip:1.2.3.4"), "bookhub:ratelimit:auth:ip:1.2.3.4");
+        assert_eq!(
+            rate_limit_key("auth", "ip:1.2.3.4"),
+            "bookhub:ratelimit:auth:ip:1.2.3.4"
+        );
     }
 
     #[test]
     fn client_ip_prefers_forwarded_header() {
         let mut headers = HeaderMap::new();
-        headers.insert("x-forwarded-for", HeaderValue::from_static("203.0.113.9, 10.0.0.1"));
+        headers.insert(
+            "x-forwarded-for",
+            HeaderValue::from_static("203.0.113.9, 10.0.0.1"),
+        );
         assert_eq!(client_ip(&headers), "203.0.113.9");
 
         let mut headers = HeaderMap::new();

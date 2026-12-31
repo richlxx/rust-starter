@@ -17,11 +17,11 @@ use opentelemetry_otlp::{SpanExporter, WithExportConfig as _};
 use opentelemetry_sdk::Resource;
 use opentelemetry_sdk::trace::SdkTracerProvider;
 use tracing_opentelemetry::{OpenTelemetryLayer, OpenTelemetrySpanExt as _};
+use tracing_subscriber::Layer;
+use tracing_subscriber::Registry;
 use tracing_subscriber::filter::EnvFilter;
 use tracing_subscriber::layer::SubscriberExt as _;
 use tracing_subscriber::util::SubscriberInitExt as _;
-use tracing_subscriber::Layer;
-use tracing_subscriber::Registry;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LogFormat {
@@ -91,16 +91,15 @@ pub fn init_telemetry_with(options: TelemetryOptions) -> TelemetryGuard {
     let filter = EnvFilter::try_from_default_env()
         .unwrap_or_else(|_| EnvFilter::new("bookhub=debug,tower_http=debug"));
 
-    let tracer_provider = options
-        .otlp_endpoint
-        .as_deref()
-        .and_then(|endpoint| match build_tracer_provider(endpoint) {
+    let tracer_provider = options.otlp_endpoint.as_deref().and_then(|endpoint| {
+        match build_tracer_provider(endpoint) {
             Ok(provider) => Some(provider),
             Err(err) => {
                 eprintln!("初始化 OpenTelemetry 失败，已禁用追踪导出：{err}");
                 None
             }
-        });
+        }
+    });
 
     let provider_for_subscriber = tracer_provider.clone();
     match options.log_format {
@@ -257,10 +256,7 @@ mod tests {
             span_context.trace_id().to_string(),
             "4bf92f3577b34da6a3ce929d0e0e4736"
         );
-        assert_eq!(
-            span_context.span_id().to_string(),
-            "00f067aa0ba902b7"
-        );
+        assert_eq!(span_context.span_id().to_string(), "00f067aa0ba902b7");
         assert!(span_context.is_remote());
         assert!(span_context.trace_flags().is_sampled());
     }
@@ -273,13 +269,12 @@ mod tests {
             parse_trace_parent("00-zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz-00f067aa0ba902b7-01").is_none()
         );
         // 全零 trace_id 不是合法 TraceId
-        assert!(parse_trace_parent(
-            "00-00000000000000000000000000000000-00f067aa0ba902b7-01"
-        )
-        .is_none());
-        assert!(parse_trace_parent(
-            "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01-extra"
-        )
-        .is_none());
+        assert!(
+            parse_trace_parent("00-00000000000000000000000000000000-00f067aa0ba902b7-01").is_none()
+        );
+        assert!(
+            parse_trace_parent("00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01-extra")
+                .is_none()
+        );
     }
 }

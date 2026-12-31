@@ -24,9 +24,14 @@ async fn openapi_document_lists_all_endpoints_and_schemas() {
         .and_then(|v| v.to_str().ok())
         .unwrap_or_default()
         .to_owned();
-    assert!(content_type.starts_with("application/json"), "content-type={content_type}");
+    assert!(
+        content_type.starts_with("application/json"),
+        "content-type={content_type}"
+    );
 
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     let doc: serde_json::Value = serde_json::from_slice(&bytes).expect("OpenAPI 必须是合法 JSON");
 
     // 基本信息与版本
@@ -36,7 +41,12 @@ async fn openapi_document_lists_all_endpoints_and_schemas() {
 
     // 28 个唯一路径、42 个操作全部注册（同一路径上的多个方法合并在一个 Path Item 下）
     let paths = doc["paths"].as_object().expect("paths 应为对象");
-    assert_eq!(paths.len(), 28, "paths 数量不符: {:?}", paths.keys().collect::<Vec<_>>());
+    assert_eq!(
+        paths.len(),
+        28,
+        "paths 数量不符: {:?}",
+        paths.keys().collect::<Vec<_>>()
+    );
     let operation_count: usize = paths
         .values()
         .map(|item| {
@@ -73,15 +83,19 @@ async fn openapi_document_lists_all_endpoints_and_schemas() {
 
     // 借书接口：声明了 Idempotency-Key 请求头与 Bearer 鉴权
     let borrow = &paths["/api/v1/loans"]["post"];
-    assert!(borrow["parameters"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .any(|p| p["name"] == "Idempotency-Key" && p["in"] == "header"));
+    assert!(
+        borrow["parameters"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|p| p["name"] == "Idempotency-Key" && p["in"] == "header")
+    );
     assert!(borrow["security"].to_string().contains("bearer_auth"));
 
     // 响应组件与安全方案
-    let schemas = doc["components"]["schemas"].as_object().expect("components.schemas 应为对象");
+    let schemas = doc["components"]["schemas"]
+        .as_object()
+        .expect("components.schemas 应为对象");
     for name in [
         "BookResponse",
         "LoanResponse",
@@ -130,10 +144,18 @@ async fn swagger_ui_is_served() {
         .and_then(|v| v.to_str().ok())
         .unwrap_or_default()
         .to_owned();
-    assert!(content_type.contains("text/html"), "content-type={content_type}");
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    assert!(
+        content_type.contains("text/html"),
+        "content-type={content_type}"
+    );
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     let html = String::from_utf8_lossy(&bytes).to_ascii_lowercase();
-    assert!(html.contains("swagger"), "Swagger UI 页面应包含 swagger 字样");
+    assert!(
+        html.contains("swagger"),
+        "Swagger UI 页面应包含 swagger 字样"
+    );
 }
 
 #[tokio::test]
@@ -165,7 +187,9 @@ async fn swagger_ui_assets_and_openapi_url_are_configured() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::OK);
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     let js = String::from_utf8_lossy(&bytes);
     assert!(
         js.contains("/api-docs/openapi.json"),

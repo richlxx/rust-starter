@@ -68,10 +68,20 @@ mod tests {
 
     #[test]
     fn partial_day_counts_as_full_day() {
-        assert_eq!(compute_fine(base(), base() + TimeDelta::seconds(1), 100), 100);
-        assert_eq!(compute_fine(base(), base() + TimeDelta::hours(24), 100), 100);
         assert_eq!(
-            compute_fine(base(), base() + TimeDelta::hours(24) + TimeDelta::seconds(1), 100),
+            compute_fine(base(), base() + TimeDelta::seconds(1), 100),
+            100
+        );
+        assert_eq!(
+            compute_fine(base(), base() + TimeDelta::hours(24), 100),
+            100
+        );
+        assert_eq!(
+            compute_fine(
+                base(),
+                base() + TimeDelta::hours(24) + TimeDelta::seconds(1),
+                100
+            ),
             200
         );
     }

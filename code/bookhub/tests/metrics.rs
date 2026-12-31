@@ -39,7 +39,9 @@ fn get_request(uri: &str, token: Option<&str>) -> Request<Body> {
 }
 
 async fn body_text(response: Response) -> String {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     String::from_utf8(bytes.to_vec()).unwrap()
 }
 
@@ -102,7 +104,10 @@ async fn register_and_login(state: &AppState, username: &str) -> String {
     )
     .await;
     assert_eq!(login.status(), StatusCode::OK);
-    body_json(login).await["access_token"].as_str().unwrap().to_owned()
+    body_json(login).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned()
 }
 
 #[sqlx::test]
@@ -161,11 +166,19 @@ async fn borrow_and_return_update_business_metrics(pool: PgPool) {
         ),
     )
     .await;
-    let admin = body_json(login).await["access_token"].as_str().unwrap().to_owned();
+    let admin = body_json(login).await["access_token"]
+        .as_str()
+        .unwrap()
+        .to_owned();
 
     let author = send(
         &state,
-        json_request(Method::POST, "/api/v1/authors", Some(&admin), json!({ "name": "Metrics Author" })),
+        json_request(
+            Method::POST,
+            "/api/v1/authors",
+            Some(&admin),
+            json!({ "name": "Metrics Author" }),
+        ),
     )
     .await;
     let author_id = body_json(author).await["id"].as_str().unwrap().to_owned();
@@ -200,7 +213,12 @@ async fn borrow_and_return_update_business_metrics(pool: PgPool) {
     let member = register_and_login(&state, "metrics_member").await;
     let borrowed = send(
         &state,
-        json_request(Method::POST, "/api/v1/loans", Some(&member), json!({ "book_id": book_id })),
+        json_request(
+            Method::POST,
+            "/api/v1/loans",
+            Some(&member),
+            json!({ "book_id": book_id }),
+        ),
     )
     .await;
     assert_eq!(borrowed.status(), StatusCode::CREATED);

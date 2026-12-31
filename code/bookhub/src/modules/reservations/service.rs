@@ -29,10 +29,16 @@ pub async fn create(
     repo::expire_overdue_ready(&mut tx, book_id).await?;
 
     if crate::modules::loans::repo::has_open_loan_for_book(&mut tx, auth.id, book_id).await? {
-        return Err(AppError::conflict("ALREADY_BORROWED", "你已借阅这本书，无需预约"));
+        return Err(AppError::conflict(
+            "ALREADY_BORROWED",
+            "你已借阅这本书，无需预约",
+        ));
     }
     if repo::has_open_reservation(&mut tx, book_id, auth.id).await? {
-        return Err(AppError::conflict("ALREADY_RESERVED", "你已预约这本书，请勿重复预约"));
+        return Err(AppError::conflict(
+            "ALREADY_RESERVED",
+            "你已预约这本书，请勿重复预约",
+        ));
     }
     let available = repo::count_available_copies(&mut tx, book_id).await?;
     let active_ready = repo::count_active_ready(&mut tx, book_id).await?;

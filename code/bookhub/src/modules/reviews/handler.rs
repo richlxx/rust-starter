@@ -8,9 +8,7 @@ use crate::error::AppError;
 use crate::pagination::PageResponse;
 use crate::state::AppState;
 
-use super::dto::{
-    CreateReviewRequest, ReviewListQuery, ReviewResponse, UpdateReviewRequest,
-};
+use super::dto::{CreateReviewRequest, ReviewListQuery, ReviewResponse, UpdateReviewRequest};
 use super::service;
 
 /// `GET /api/v1/books/{book_id}/reviews` —— 某本书的评价列表（公开）

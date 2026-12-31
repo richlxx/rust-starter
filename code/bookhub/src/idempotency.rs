@@ -93,7 +93,11 @@ fn evaluate_existing(record: IdempotencyRecord, fingerprint: &str) -> Response {
     }
     match record.state {
         IdempotencyState::Processing => conflict_in_progress(),
-        IdempotencyState::Completed { status, content_type, body } => {
+        IdempotencyState::Completed {
+            status,
+            content_type,
+            body,
+        } => {
             let status = StatusCode::from_u16(status).unwrap_or(StatusCode::OK);
             let mut response = Response::builder()
                 .status(status)
@@ -119,7 +123,10 @@ pub async fn idempotency_middleware(
     next: Next,
 ) -> Response {
     let method = request.method().clone();
-    if !matches!(method, Method::POST | Method::PUT | Method::PATCH | Method::DELETE) {
+    if !matches!(
+        method,
+        Method::POST | Method::PUT | Method::PATCH | Method::DELETE
+    ) {
         return next.run(request).await;
     }
     let Some(raw_key) = request.headers().get(IDEMPOTENCY_HEADER) else {
@@ -128,8 +135,11 @@ pub async fn idempotency_middleware(
     let key = match raw_key.to_str() {
         Ok(value) => value.trim().to_owned(),
         Err(_) => {
-            return AppError::bad_request("INVALID_IDEMPOTENCY_KEY", "Idempotency-Key 只能包含 ASCII 字符")
-                .into_response();
+            return AppError::bad_request(
+                "INVALID_IDEMPOTENCY_KEY",
+                "Idempotency-Key 只能包含 ASCII 字符",
+            )
+            .into_response();
         }
     };
     if !is_valid_key(&key) {
@@ -157,7 +167,8 @@ pub async fn idempotency_middleware(
     let bytes = match axum::body::to_bytes(body, MAX_BODY_BYTES).await {
         Ok(bytes) => bytes,
         Err(_) => {
-            return AppError::bad_request("INVALID_BODY", "读取请求体失败或请求体过大").into_response();
+            return AppError::bad_request("INVALID_BODY", "读取请求体失败或请求体过大")
+                .into_response();
         }
     };
     let fingerprint = payload_fingerprint(&bytes);
@@ -186,8 +197,13 @@ pub async fn idempotency_middleware(
         state: IdempotencyState::Processing,
     };
     let processing_raw = serde_json::to_string(&processing).unwrap_or_default();
-    let acquired = match cache::set_nx_px(&state.redis, &redis_key, &processing_raw, PROCESSING_TTL_MS)
-        .await
+    let acquired = match cache::set_nx_px(
+        &state.redis,
+        &redis_key,
+        &processing_raw,
+        PROCESSING_TTL_MS,
+    )
+    .await
     {
         Ok(acquired) => acquired,
         Err(err) => {
@@ -231,7 +247,9 @@ pub async fn idempotency_middleware(
         .and_then(|value| value.to_str().ok())
         .map(str::to_owned);
     let (parts, body) = response.into_parts();
-    let body_bytes = axum::body::to_bytes(body, MAX_BODY_BYTES).await.unwrap_or_default();
+    let body_bytes = axum::body::to_bytes(body, MAX_BODY_BYTES)
+        .await
+        .unwrap_or_default();
     let record = IdempotencyRecord {
         fingerprint,
         state: IdempotencyState::Completed {
@@ -242,7 +260,9 @@ pub async fn idempotency_middleware(
     };
     match serde_json::to_string(&record) {
         Ok(raw) => {
-            if let Err(err) = cache::set_ex(&state.redis, &redis_key, &raw, COMPLETED_TTL_SECS).await {
+            if let Err(err) =
+                cache::set_ex(&state.redis, &redis_key, &raw, COMPLETED_TTL_SECS).await
+            {
                 tracing::warn!(
                     error = ?err,
                     "保存幂等响应快照失败，重试可能重复执行（占位锁 30 秒后过期）"

@@ -39,7 +39,9 @@ fn get_request(uri: &str, token: Option<&str>) -> Request<Body> {
 }
 
 async fn json_body(response: Response) -> serde_json::Value {
-    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX).await.unwrap();
+    let bytes = axum::body::to_bytes(response.into_body(), usize::MAX)
+        .await
+        .unwrap();
     serde_json::from_slice(&bytes).unwrap()
 }
 
@@ -129,7 +131,10 @@ async fn audit_records_successful_writes_and_admin_can_query(pool: PgPool) {
     )
     .await;
     assert_eq!(author_response.status(), StatusCode::CREATED);
-    let author_id = json_body(author_response).await["id"].as_str().unwrap().to_owned();
+    let author_id = json_body(author_response).await["id"]
+        .as_str()
+        .unwrap()
+        .to_owned();
 
     // 按资源类型过滤：authors 只有一条 POST 记录
     let authors = audit_logs(&state, &admin, "?resource_type=authors").await;
@@ -246,7 +251,11 @@ async fn audit_records_successful_writes_and_admin_can_query(pool: PgPool) {
     assert_eq!(paged["page_size"], 2);
 
     // 权限：普通用户 403，未登录 401
-    let forbidden = send(&state, get_request("/api/v1/admin/audit-logs", Some(&member))).await;
+    let forbidden = send(
+        &state,
+        get_request("/api/v1/admin/audit-logs", Some(&member)),
+    )
+    .await;
     assert_eq!(forbidden.status(), StatusCode::FORBIDDEN);
     let anonymous = send(&state, get_request("/api/v1/admin/audit-logs", None)).await;
     assert_eq!(anonymous.status(), StatusCode::UNAUTHORIZED);

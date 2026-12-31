@@ -21,7 +21,9 @@ pub async fn list_by_book(pool: &PgPool, book_id: Uuid) -> Result<Vec<BookCopy>,
     if !exists {
         return Err(AppError::NotFound(format!("图书 {book_id} 不存在")));
     }
-    repo::list_by_book(pool, book_id).await.map_err(AppError::Database)
+    repo::list_by_book(pool, book_id)
+        .await
+        .map_err(AppError::Database)
 }
 
 pub async fn create(
@@ -58,7 +60,10 @@ pub async fn update_status(
 
     // 借出中的副本不允许手工改状态：必须先在借阅流程归还，避免账实不符
     if copy.status == "borrowed" || repo::has_open_loan(&mut tx, copy_id).await? {
-        return Err(AppError::conflict("COPY_HAS_OPEN_LOAN", "副本借出中，请先归还再修改状态"));
+        return Err(AppError::conflict(
+            "COPY_HAS_OPEN_LOAN",
+            "副本借出中，请先归还再修改状态",
+        ));
     }
 
     let updated = repo::update_status(&mut tx, copy_id, status)

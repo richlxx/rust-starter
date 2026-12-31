@@ -12,7 +12,9 @@ pub fn router() -> Router<AppState> {
         .route("/books/hot", get(handler::hot))
         .route(
             "/books/{id}",
-            get(handler::get).put(handler::update).delete(handler::delete),
+            get(handler::get)
+                .put(handler::update)
+                .delete(handler::delete),
         )
         .route("/books/{id}/cover", post(handler::upload_cover))
 }
