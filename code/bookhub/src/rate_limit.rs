@@ -173,7 +173,7 @@ pub fn rate_limit_key(scope: &str, identity: &str) -> String {
 }
 
 /// 客户端 IP：优先取反向代理写入的 `X-Forwarded-For`（第一段），其次 `X-Real-IP`，最后回环地址。
-fn client_ip(headers: &HeaderMap) -> String {
+pub(crate) fn client_ip(headers: &HeaderMap) -> String {
     headers
         .get("x-forwarded-for")
         .and_then(|value| value.to_str().ok())
@@ -190,7 +190,7 @@ fn client_ip(headers: &HeaderMap) -> String {
         .unwrap_or_else(|| "127.0.0.1".to_owned())
 }
 
-fn bearer_token(headers: &HeaderMap) -> Option<&str> {
+pub(crate) fn bearer_token(headers: &HeaderMap) -> Option<&str> {
     headers
         .get(AUTHORIZATION)?
         .to_str()

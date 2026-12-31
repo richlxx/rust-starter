@@ -15,6 +15,7 @@ use tower_http::services::ServeDir;
 use tower_http::timeout::TimeoutLayer;
 use tower_http::trace::TraceLayer;
 
+use crate::idempotency::idempotency_middleware;
 use crate::modules::audit::middleware::audit_middleware;
 use crate::rate_limit;
 use crate::state::AppState;
@@ -43,7 +44,9 @@ pub fn router(state: AppState) -> Router {
     // 审计中间件位于最外层：只记录最终成功的写请求（被限流的 429 不会入库）
     let api_v1 = auth_routes
         .merge(business_routes)
-        .route_layer(middleware::from_fn_with_state(state.clone(), audit_middleware));
+        .route_layer(middleware::from_fn_with_state(state.clone(), audit_middleware))
+        // 幂等中间件放在最外层：重放的响应直接短路返回，不会重复触发审计与业务逻辑
+        .route_layer(middleware::from_fn_with_state(state.clone(), idempotency_middleware));
 
     Router::new()
         .route("/health/live", get(live))

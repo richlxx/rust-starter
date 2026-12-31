@@ -10,6 +10,7 @@ pub mod cache;
 pub mod config;
 pub mod db;
 pub mod error;
+pub mod idempotency;
 pub mod modules;
 pub mod pagination;
 pub mod rate_limit;
