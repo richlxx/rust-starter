@@ -1,0 +1,8 @@
+[package]
+name = "ch04-types"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+description = "第 4 章：结构体、枚举、模式匹配与 Trait"
+
+[dependencies]
