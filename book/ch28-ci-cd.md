@@ -186,7 +186,7 @@ env:
         run: cargo test --workspace --locked
 ```
 
-这是整条流水线最核心的 job，承载了第 24 章建立的 87 个测试（20 个单元 + 67 个集成/契约/属性测试）：
+这是整条流水线最核心的 job，承载了第 24 章建立的 88 个测试（20 个单元 + 68 个集成/契约/属性测试）：
 
 - **services**：GitHub Actions 在 job 运行期间启动配套容器，并把 `5432`、`6379` 映射到 runner 的 localhost；容器健康的判断依赖 `options` 里的 `--health-*` 参数，健康检查就绪后 job 才会继续执行步骤——避免第 27 章提过的「数据库还没初始化完应用就连接失败」；
 - **`DATABASE_URL`**：`sqlx::test` 与配置默认值都需要它；Redis 使用 `config/default.toml` 中的 `redis://127.0.0.1:6379` 恰好命中 services 端口；

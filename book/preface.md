@@ -58,7 +58,7 @@
 
 | 组件 | 版本 |
 |---|---|
-| Rust | 1.101.0（Edition 2024，MSRV 1.85） |
+| Rust | 1.101.0（Edition 2024，MSRV 1.88） |
 | axum | 0.8.9 |
 | tokio | 1.55.1 |
 | sqlx | 0.9.1 |
@@ -89,7 +89,7 @@ cargo test -p ch02-ownership
 cargo run  -p ch01-hello -- Rust
 ```
 
-每章末尾都有练习题；参考实现放在 `code/snippets/answers/` 中，建议先自己动手再看答案。
+每章末尾都有练习题，覆盖该章的核心概念与 BookHub 的扩展改造点；建议先自己动手实现，再结合后续章节的源码与附录 E 的排障清单对照检查。
 
 ## 约定符号
 

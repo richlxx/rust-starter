@@ -47,3 +47,14 @@
 
 - [第 27 章 容器化与部署](./ch27-containerization-deployment.md)
 - [第 28 章 CI/CD：自动化质量门禁与交付流水线](./ch28-ci-cd.md)
+- [第 29 章 架构演进与总结](./ch29-architecture-evolution.md)
+
+# 附录
+
+- [附录 A 环境搭建与工具链](./appendix-a-setup.md)
+- [附录 B 依赖清单](./appendix-b-dependencies.md)
+- [附录 C 数据库设计](./appendix-c-database.md)
+- [附录 D API 一览](./appendix-d-api.md)
+- [附录 E 常见问题与踩坑 FAQ](./appendix-e-faq.md)
+- [附录 F 术语表](./appendix-f-glossary.md)
+- [附录 G C++/Go/Java 与 Rust 概念对照速查](./appendix-g-language-comparison.md)

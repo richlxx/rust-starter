@@ -25,8 +25,8 @@ rust-starter/
 | 三 | ch11 ~ ch17 | 工程奠基与核心业务 | ✅ 已完成 |
 | 四 | ch18 ~ ch23 | 生产级能力 | ✅ 已完成 |
 | 五 | ch24 ~ ch26 | 质量、性能与安全 | ✅ 已完成 |
-| 六 | ch27 ~ ch29 | 交付、运维与架构演进 | 🚧 进行中（ch27 ~ ch28 已完成） |
-| 附录 | A ~ G | 环境 / 依赖 / 数据库 / API / FAQ / 术语 / 语言对照 | ⏳ 待开始 |
+| 六 | ch27 ~ ch29 | 交付、运维与架构演进 | ✅ 已完成 |
+| 附录 | A ~ G | 环境 / 依赖 / 数据库 / API / FAQ / 术语 / 语言对照 | ✅ 已完成 |
 
 ## 章节与 Git tag 对照
 
@@ -62,12 +62,13 @@ rust-starter/
 | `ch26` | 第 26 章 安全加固：OWASP API Security 实战 | bookhub `security.rs`、CORS 白名单、登录计时均衡、`deny.toml`、`tests/security.rs` |
 | `ch27` | 第 27 章 容器化与部署 | `code/Dockerfile`、`prod.toml`、完整 Compose、`deploy/k8s/*` |
 | `ch28` | 第 28 章 CI/CD：自动化质量门禁与交付流水线 | `.github/workflows/ci.yml`、Dependabot、`justfile`、全仓 rustfmt |
+| `ch29` | 第 29 章 架构演进与总结 + 附录 A–G | 书稿收尾：模块化单体与演进路线、环境/依赖/数据库/API/FAQ/术语/语言对照 |
 
-后续章节的 tag 将随仓库提交持续补充。
+全部 29 章与附录 A–G 已完成；`ch29` tag 同时包含第 29 章正文与全部附录。
 
 ## 如何运行
 
-环境要求：Rust stable 1.101（`rust-toolchain.toml` 已声明）。
+环境要求：Rust stable 1.101（`rust-toolchain.toml` 已声明；workspace MSRV 为 1.88）。
 
 ```bash
 cd code
@@ -88,10 +89,13 @@ cargo run -p ch02-ownership
 ```bash
 cd code/bookhub
 docker compose up -d postgres redis
-cp .env.example .env          # 提供 DATABASE_URL 等本地变量
-cd ..
-cargo run -p bookhub          # 启动时自动执行迁移
-cargo test -p bookhub         # 需要 DATABASE_URL 与可用的 Redis
+cp .env.example .env          # 本地变量模板（DATABASE_URL 等）
+
+# 在 code/bookhub 目录启动（配置按当前工作目录查找），启动时自动执行迁移
+cargo run -p bookhub
+
+# 测试：sqlx::test 需要显式导出 DATABASE_URL（Redis 需可用）
+DATABASE_URL=postgres://bookhub:bookhub@localhost:5432/bookhub cargo test -p bookhub
 ```
 
 ## 本地构建书稿（可选）

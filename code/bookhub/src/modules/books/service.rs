@@ -213,7 +213,17 @@ pub async fn delete(state: &AppState, id: Uuid) -> Result<(), AppError> {
             Ok(())
         }
         Ok(false) => Err(AppError::NotFound(format!("图书 {id} 不存在"))),
-        Err(err) => Err(map_book_error(err)),
+        Err(err) => {
+            if let sqlx::Error::Database(db_err) = &err
+                && db_err.code().as_deref() == Some("23503")
+            {
+                return Err(AppError::conflict(
+                    "BOOK_HAS_LOANS",
+                    "图书存在关联借阅，无法删除",
+                ));
+            }
+            Err(map_book_error(err))
+        }
     }
 }
 

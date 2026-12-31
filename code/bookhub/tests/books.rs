@@ -384,6 +384,54 @@ async fn delete_conflicts_when_referenced(pool: PgPool) {
     assert_eq!(json_body(missing).await["error"]["code"], "NOT_FOUND");
 }
 
+#[sqlx::test]
+async fn delete_book_with_loans_conflicts(pool: PgPool) {
+    let state = test_state_with(pool.clone()).await;
+    let admin = admin_token(&state, &pool).await;
+    let author_id = create_author(&state, &admin, "Loan Author").await;
+    let book = create_book(&state, &admin, &author_id, None, "Borrowed Book").await;
+    let book_id = book["id"].as_str().unwrap().to_owned();
+
+    let copy = send(
+        &state,
+        json_request(
+            Method::POST,
+            &format!("/api/v1/books/{book_id}/copies"),
+            Some(&admin),
+            serde_json::json!({ "barcode": "BOOK-HAS-LOANS-001" }),
+        ),
+    )
+    .await;
+    assert_eq!(copy.status(), StatusCode::CREATED);
+
+    let member = register_and_login(&state, "borrower").await;
+    let member_token = member["access_token"].as_str().unwrap();
+    let borrowed = send(
+        &state,
+        json_request(
+            Method::POST,
+            "/api/v1/loans",
+            Some(member_token),
+            serde_json::json!({ "book_id": book_id }),
+        ),
+    )
+    .await;
+    assert_eq!(borrowed.status(), StatusCode::CREATED);
+
+    let delete = send(
+        &state,
+        Request::builder()
+            .method(Method::DELETE)
+            .uri(format!("/api/v1/books/{book_id}"))
+            .header(header::AUTHORIZATION, format!("Bearer {admin}"))
+            .body(Body::empty())
+            .unwrap(),
+    )
+    .await;
+    assert_eq!(delete.status(), StatusCode::CONFLICT);
+    assert_eq!(json_body(delete).await["error"]["code"], "BOOK_HAS_LOANS");
+}
+
 fn multipart_body(boundary: &str, bytes: &[u8]) -> Vec<u8> {
     let mut body = Vec::new();
     body.extend_from_slice(
